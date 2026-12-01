@@ -1,0 +1,147 @@
+{
+  "subtes": [
+    {
+      "kode": "TKP",
+      "nama": "Tes Karakteristik Pribadi",
+      "topik": [
+        {
+          "kode": "TKP-01",
+          "nama": "Pelayanan Publik",
+          "subTopik": [
+            {
+              "kode": "TKP-01-01",
+              "nama": "Sikap ramah dan empati",
+              "cakupan": "Bersikap ramah dan berempati kepada pengguna layanan."
+            },
+            {
+              "kode": "TKP-01-02",
+              "nama": "Respons cepat dan penanganan keluhan",
+              "cakupan": "Menanggapi dan menangani keluhan secara cepat dan tepat."
+            },
+            {
+              "kode": "TKP-01-03",
+              "nama": "Pelayanan tanpa pamrih",
+              "cakupan": "Melayani tanpa mengharapkan imbalan dan menolak pemberian yang tidak semestinya."
+            },
+            {
+              "kode": "TKP-01-04",
+              "nama": "Perbaikan kualitas layanan berkelanjutan",
+              "cakupan": "Mendorong perbaikan mutu layanan secara terus-menerus."
+            }
+          ]
+        },
+        {
+          "kode": "TKP-02",
+          "nama": "Jejaring Kerja",
+          "subTopik": [
+            {
+              "kode": "TKP-02-01",
+              "nama": "Kolaborasi internal",
+              "cakupan": "Bekerja sama dengan rekan dan atasan."
+            },
+            {
+              "kode": "TKP-02-02",
+              "nama": "Kolaborasi eksternal",
+              "cakupan": "Bekerja sama lintas instansi, mitra, dan masyarakat."
+            },
+            {
+              "kode": "TKP-02-03",
+              "nama": "Memelihara relasi dan mendorong peran aktif semua pihak",
+              "cakupan": "Menjaga hubungan kerja dan melibatkan semua pihak secara aktif."
+            }
+          ]
+        },
+        {
+          "kode": "TKP-03",
+          "nama": "Sosial Budaya",
+          "subTopik": [
+            {
+              "kode": "TKP-03-01",
+              "nama": "Hubungan sosial positif dan menghargai keragaman",
+              "cakupan": "Membangun hubungan sosial positif dan menghargai perbedaan."
+            },
+            {
+              "kode": "TKP-03-02",
+              "nama": "Adaptasi di lingkungan baru dan menjaga harmoni",
+              "cakupan": "Menyesuaikan diri di lingkungan baru dan menjaga keharmonisan."
+            }
+          ]
+        },
+        {
+          "kode": "TKP-04",
+          "nama": "Adaptasi terhadap TIK",
+          "subTopik": [
+            {
+              "kode": "TKP-04-01",
+              "nama": "Keterbukaan dan pemanfaatan TIK untuk tugas",
+              "cakupan": "Terbuka terhadap teknologi dan memanfaatkannya untuk menyelesaikan tugas."
+            },
+            {
+              "kode": "TKP-04-02",
+              "nama": "Etika digital dan keamanan data",
+              "cakupan": "Menjaga etika bermedia digital dan keamanan data."
+            }
+          ]
+        },
+        {
+          "kode": "TKP-05",
+          "nama": "Profesionalisme",
+          "subTopik": [
+            {
+              "kode": "TKP-05-01",
+              "nama": "Keahlian dan pengembangan diri",
+              "cakupan": "Meningkatkan keahlian dan mengembangkan diri."
+            },
+            {
+              "kode": "TKP-05-02",
+              "nama": "Akuntabilitas dan integritas kerja",
+              "cakupan": "Bertanggung jawab atas hasil kerja dan menjaga integritas."
+            },
+            {
+              "kode": "TKP-05-03",
+              "nama": "Komitmen, disiplin, dan kontribusi pada organisasi",
+              "cakupan": "Berkomitmen, disiplin, dan berkontribusi pada tujuan organisasi."
+            }
+          ]
+        },
+        {
+          "kode": "TKP-06",
+          "nama": "Anti Radikalisme",
+          "subTopik": [
+            {
+              "kode": "TKP-06-01",
+              "nama": "Bertindak bijak dan menolak kekerasan",
+              "cakupan": "Menyikapi persoalan dengan bijak dan menolak kekerasan."
+            },
+            {
+              "kode": "TKP-06-02",
+              "nama": "Menolak pemaksaan keyakinan dan menerima perbedaan",
+              "cakupan": "Menolak pemaksaan keyakinan agama, politik, atau aliran dan menerima perbedaan."
+            },
+            {
+              "kode": "TKP-06-03",
+              "nama": "Sikap terhadap informasi provokatif dan hoaks",
+              "cakupan": "Menyikapi informasi provokatif dan hoaks dengan tepat."
+            }
+          ]
+        },
+        {
+          "kode": "TKP-07",
+          "nama": "Strategi Mengerjakan TKP",
+          "subTopik": [
+            {
+              "kode": "TKP-07-01",
+              "nama": "Skor 1-5 dan pola opsi terbaik per aspek",
+              "cakupan": "Memahami penilaian 1 sampai 5 dan pola opsi bernilai tertinggi."
+            },
+            {
+              "kode": "TKP-07-02",
+              "nama": "Simulasi campuran dan manajemen waktu",
+              "cakupan": "Latihan campuran aspek dan pengaturan waktu."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

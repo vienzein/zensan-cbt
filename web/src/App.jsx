@@ -13,6 +13,7 @@ import Profil from './pages/Profil.jsx';
 import Portal from './pages/Portal.jsx';
 import Bayar from './pages/Bayar.jsx';
 import Kelas from './pages/Kelas.jsx';
+import SandiBaru from './pages/SandiBaru.jsx';
 import { Layar, Memuat, Galat } from './components/Dasar.jsx';
 
 export default function App() {
@@ -26,11 +27,16 @@ export default function App() {
   const [modul, setModul] = useState('home');
   const [bayar, setBayar] = useState({ program: null, dari: null, alasan: null });
   const [akses, setAkses] = useState(null);
+  // true saat siswa datang dari tautan atur ulang kata sandi: tampilkan formulir kata sandi baru dulu.
+  const [pulihkan, setPulihkan] = useState(() => typeof window !== 'undefined' && /type=recovery/.test(window.location.hash));
 
   useEffect(() => {
     if (!supabaseSiap) return undefined;
     supabase.auth.getSession().then(({ data }) => setSesi(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSesi(s));
+    const { data } = supabase.auth.onAuthStateChange((e, s) => {
+      if (e === 'PASSWORD_RECOVERY') setPulihkan(true);
+      setSesi(s);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 
@@ -86,6 +92,7 @@ export default function App() {
   }
   if (sesi === undefined) return <Memuat />;
   if (!sesi) return <Masuk />;
+  if (pulihkan) return <SandiBaru onSelesai={() => setPulihkan(false)} />;
   if (galat) {
     return (
       <Layar>

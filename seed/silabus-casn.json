@@ -1,0 +1,401 @@
+{
+  "subtes": [
+    {
+      "kode": "TWK",
+      "nama": "Tes Wawasan Kebangsaan",
+      "topik": [
+        {
+          "kode": "TWK-01",
+          "nama": "Nasionalisme",
+          "subTopik": [
+            {
+              "kode": "TWK-01-01",
+              "nama": "Konsep bangsa, negara, dan identitas nasional",
+              "cakupan": "Memahami unsur bangsa dan negara serta unsur pembentuk identitas nasional."
+            },
+            {
+              "kode": "TWK-01-02",
+              "nama": "Cinta tanah air dan kesadaran berbangsa-bernegara",
+              "cakupan": "Menerapkan sikap cinta tanah air dan kesadaran sebagai warga negara dalam situasi nyata."
+            },
+            {
+              "kode": "TWK-01-03",
+              "nama": "Keberagaman serta persatuan dan kesatuan bangsa",
+              "cakupan": "Menyikapi keberagaman suku, agama, dan budaya untuk menjaga persatuan dan kesatuan."
+            },
+            {
+              "kode": "TWK-01-04",
+              "nama": "Sejarah pergerakan nasional dan kemerdekaan",
+              "cakupan": "Budi Utomo, Sumpah Pemuda, dan Proklamasi: tokoh, peristiwa, dan nilai nasionalismenya."
+            },
+            {
+              "kode": "TWK-01-05",
+              "nama": "Cita-cita dan tujuan nasional",
+              "cakupan": "Isi Pembukaan UUD 1945 alinea IV dan penjabaran tujuan nasional."
+            }
+          ]
+        },
+        {
+          "kode": "TWK-02",
+          "nama": "Integritas",
+          "subTopik": [
+            {
+              "kode": "TWK-02-01",
+              "nama": "Kejujuran dan keselarasan pikiran, perkataan, tindakan",
+              "cakupan": "Menerapkan kejujuran dan konsistensi antara pikiran, perkataan, dan tindakan."
+            },
+            {
+              "kode": "TWK-02-02",
+              "nama": "Tanggung jawab, konsistensi, dan keteguhan moral",
+              "cakupan": "Menyikapi situasi kerja yang menguji tanggung jawab, konsistensi, dan keteguhan moral."
+            },
+            {
+              "kode": "TWK-02-03",
+              "nama": "Korupsi, gratifikasi, dan konflik kepentingan",
+              "cakupan": "Mengenali bentuk korupsi, gratifikasi, dan konflik kepentingan serta sikap yang tepat."
+            },
+            {
+              "kode": "TWK-02-04",
+              "nama": "Komitmen pada kepentingan bangsa dan negara",
+              "cakupan": "Mengutamakan kepentingan bangsa dan negara di atas kepentingan pribadi atau golongan."
+            }
+          ]
+        },
+        {
+          "kode": "TWK-03",
+          "nama": "Bela Negara",
+          "subTopik": [
+            {
+              "kode": "TWK-03-01",
+              "nama": "Konsep dan dasar hukum bela negara",
+              "cakupan": "Pengertian bela negara dan landasan Pasal 27 ayat 3 dan Pasal 30 UUD 1945."
+            },
+            {
+              "kode": "TWK-03-02",
+              "nama": "Nilai dasar bela negara",
+              "cakupan": "Cinta tanah air, setia pada Pancasila, dan rela berkorban."
+            },
+            {
+              "kode": "TWK-03-03",
+              "nama": "Kemampuan awal bela negara sesuai peran dan profesi",
+              "cakupan": "Penerapan bela negara oleh warga sesuai peran dan profesinya."
+            },
+            {
+              "kode": "TWK-03-04",
+              "nama": "Ancaman, kedaulatan, keutuhan wilayah, dan wawasan nusantara",
+              "cakupan": "Ancaman terhadap kedaulatan dan keutuhan wilayah serta konsep wawasan nusantara."
+            }
+          ]
+        },
+        {
+          "kode": "TWK-04",
+          "nama": "Empat Konsensus Kebangsaan",
+          "subTopik": [
+            {
+              "kode": "TWK-04-01",
+              "nama": "Sejarah perumusan Pancasila",
+              "cakupan": "Sidang BPUPKI, Piagam Jakarta, dan pengesahan oleh PPKI."
+            },
+            {
+              "kode": "TWK-04-02",
+              "nama": "Pancasila sebagai dasar dan ideologi negara serta pengamalan sila",
+              "cakupan": "Kedudukan Pancasila, makna tiap sila, dan contoh pengamalannya."
+            },
+            {
+              "kode": "TWK-04-03",
+              "nama": "UUD 1945: pembukaan, struktur, dan amendemen",
+              "cakupan": "Isi pembukaan, struktur batang tubuh, dan perubahan melalui amendemen."
+            },
+            {
+              "kode": "TWK-04-04",
+              "nama": "Lembaga negara",
+              "cakupan": "Tugas, wewenang, dan hubungan antarlembaga negara."
+            },
+            {
+              "kode": "TWK-04-05",
+              "nama": "Hak dan kewajiban warga negara",
+              "cakupan": "Hak dan kewajiban warga negara menurut UUD 1945 dan penerapannya."
+            },
+            {
+              "kode": "TWK-04-06",
+              "nama": "NKRI: bentuk negara, sistem pemerintahan, otonomi daerah",
+              "cakupan": "Bentuk negara kesatuan, sistem pemerintahan, dan otonomi daerah."
+            },
+            {
+              "kode": "TWK-04-07",
+              "nama": "Bhinneka Tunggal Ika dan toleransi",
+              "cakupan": "Makna semboyan dan penerapan toleransi dalam kehidupan bermasyarakat."
+            }
+          ]
+        },
+        {
+          "kode": "TWK-05",
+          "nama": "Bahasa Indonesia",
+          "subTopik": [
+            {
+              "kode": "TWK-05-01",
+              "nama": "Ejaan dan tanda baca",
+              "cakupan": "Penulisan huruf, kata, dan tanda baca sesuai ejaan baku."
+            },
+            {
+              "kode": "TWK-05-02",
+              "nama": "Kata baku dan kata serapan",
+              "cakupan": "Memilih bentuk baku dan menentukan penulisan kata serapan yang tepat."
+            },
+            {
+              "kode": "TWK-05-03",
+              "nama": "Makna kata dan istilah",
+              "cakupan": "Sinonim, antonim, dan makna kata atau istilah menurut konteks."
+            },
+            {
+              "kode": "TWK-05-04",
+              "nama": "Kalimat efektif",
+              "cakupan": "Struktur kalimat dan penggunaan konjungsi; memperbaiki kalimat yang tidak efektif."
+            },
+            {
+              "kode": "TWK-05-05",
+              "nama": "Ide pokok serta informasi tersurat dan tersirat",
+              "cakupan": "Menemukan ide pokok serta informasi tersurat dan tersirat dalam teks."
+            },
+            {
+              "kode": "TWK-05-06",
+              "nama": "Simpulan, tujuan, dan sikap penulis",
+              "cakupan": "Menyimpulkan isi teks serta menentukan tujuan dan sikap penulis."
+            },
+            {
+              "kode": "TWK-05-07",
+              "nama": "Kepaduan paragraf dan perbaikan teks",
+              "cakupan": "Menyusun dan memperbaiki paragraf agar padu dan logis."
+            },
+            {
+              "kode": "TWK-05-08",
+              "nama": "Kedudukan dan fungsi bahasa Indonesia",
+              "cakupan": "Kedudukan bahasa Indonesia sebagai bahasa negara dan bahasa nasional beserta fungsinya."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kode": "TIU",
+      "nama": "Tes Intelegensia Umum",
+      "topik": [
+        {
+          "kode": "TIU-V1",
+          "nama": "Silogisme",
+          "subTopik": [
+            {
+              "kode": "TIU-V1-01",
+              "nama": "Kuantor",
+              "cakupan": "Menarik simpulan dari premis berkuantor: semua, sebagian, tidak ada."
+            },
+            {
+              "kode": "TIU-V1-02",
+              "nama": "Implikasi",
+              "cakupan": "Modus ponens, modus tollens, dan silogisme hipotetis."
+            }
+          ]
+        },
+        {
+          "kode": "TIU-V2",
+          "nama": "Penalaran Induktif",
+          "subTopik": [
+            {
+              "kode": "TIU-V2-01",
+              "nama": "Generalisasi dan kesimpulan paling mungkin",
+              "cakupan": "Menarik generalisasi dan kesimpulan yang paling mungkin dari fakta."
+            },
+            {
+              "kode": "TIU-V2-02",
+              "nama": "Hubungan sebab-akibat",
+              "cakupan": "Menentukan sebab atau akibat yang tepat dari suatu pernyataan."
+            },
+            {
+              "kode": "TIU-V2-03",
+              "nama": "Analogi verbal dan hubungan konsep",
+              "cakupan": "Menentukan pasangan kata dengan hubungan yang sama."
+            },
+            {
+              "kode": "TIU-V2-04",
+              "nama": "Memperkuat dan memperlemah argumen",
+              "cakupan": "Menentukan pernyataan yang memperkuat atau memperlemah suatu argumen."
+            }
+          ]
+        },
+        {
+          "kode": "TIU-V3",
+          "nama": "Analitis",
+          "subTopik": [
+            {
+              "kode": "TIU-V3-01",
+              "nama": "Urutan dan posisi",
+              "cakupan": "Menentukan urutan dan posisi berjajar atau melingkar berdasarkan syarat."
+            },
+            {
+              "kode": "TIU-V3-02",
+              "nama": "Penjadwalan dan pengelompokan",
+              "cakupan": "Menyusun jadwal dan kelompok berdasarkan sejumlah syarat."
+            },
+            {
+              "kode": "TIU-V3-03",
+              "nama": "Tabel benar-salah dan kombinasi syarat",
+              "cakupan": "Menentukan pernyataan benar atau salah dari kombinasi syarat."
+            }
+          ]
+        },
+        {
+          "kode": "TIU-N1",
+          "nama": "Berhitung",
+          "subTopik": [
+            {
+              "kode": "TIU-N1-01",
+              "nama": "Operasi bilangan, pecahan, desimal, dan persen",
+              "cakupan": "Operasi hitung termasuk estimasi secara cepat."
+            },
+            {
+              "kode": "TIU-N1-02",
+              "nama": "Pangkat dan akar",
+              "cakupan": "Operasi dan penyederhanaan bilangan berpangkat dan bentuk akar."
+            }
+          ]
+        },
+        {
+          "kode": "TIU-N2",
+          "nama": "Deret Angka",
+          "subTopik": [
+            {
+              "kode": "TIU-N2-01",
+              "nama": "Deret aritmetika dan bertingkat",
+              "cakupan": "Menentukan suku berikutnya dari deret aritmetika dan deret bertingkat."
+            },
+            {
+              "kode": "TIU-N2-02",
+              "nama": "Deret geometri",
+              "cakupan": "Menentukan suku berikutnya dari deret geometri."
+            },
+            {
+              "kode": "TIU-N2-03",
+              "nama": "Deret loncat atau berselang",
+              "cakupan": "Menentukan suku berikutnya dari dua deret yang bersisipan."
+            },
+            {
+              "kode": "TIU-N2-04",
+              "nama": "Deret huruf",
+              "cakupan": "Menentukan huruf berikutnya dari pola urutan huruf."
+            }
+          ]
+        },
+        {
+          "kode": "TIU-N3",
+          "nama": "Perbandingan Kuantitatif",
+          "subTopik": [
+            {
+              "kode": "TIU-N3-01",
+              "nama": "Perbandingan kuantitatif bilangan dan aljabar",
+              "cakupan": "Membandingkan dua besaran bilangan atau bentuk aljabar."
+            },
+            {
+              "kode": "TIU-N3-02",
+              "nama": "Perbandingan kuantitatif geometri",
+              "cakupan": "Membandingkan dua besaran pada bangun geometri."
+            }
+          ]
+        },
+        {
+          "kode": "TIU-N4",
+          "nama": "Soal Cerita",
+          "subTopik": [
+            {
+              "kode": "TIU-N4-01",
+              "nama": "Perbandingan senilai, berbalik nilai, dan pekerjaan",
+              "cakupan": "Soal cerita perbandingan senilai, berbalik nilai, dan pekerjaan."
+            },
+            {
+              "kode": "TIU-N4-02",
+              "nama": "Kecepatan, jarak, dan waktu",
+              "cakupan": "Soal cerita kecepatan, jarak, dan waktu."
+            },
+            {
+              "kode": "TIU-N4-03",
+              "nama": "Untung-rugi dan diskon",
+              "cakupan": "Soal cerita untung, rugi, dan diskon."
+            },
+            {
+              "kode": "TIU-N4-04",
+              "nama": "Usia",
+              "cakupan": "Soal cerita usia."
+            },
+            {
+              "kode": "TIU-N4-05",
+              "nama": "Campuran dan rata-rata",
+              "cakupan": "Soal cerita campuran dan rata-rata."
+            },
+            {
+              "kode": "TIU-N4-06",
+              "nama": "Bangun datar dan bangun ruang",
+              "cakupan": "Keliling, luas, dan volume bangun datar dan bangun ruang."
+            },
+            {
+              "kode": "TIU-N4-07",
+              "nama": "Peluang dasar",
+              "cakupan": "Peluang kejadian sederhana."
+            }
+          ]
+        },
+        {
+          "kode": "TIU-F1",
+          "nama": "Serial",
+          "subTopik": [
+            {
+              "kode": "TIU-F1-01",
+              "nama": "Perubahan posisi",
+              "cakupan": "Rotasi, pencerminan, dan perpindahan pada urutan gambar."
+            },
+            {
+              "kode": "TIU-F1-02",
+              "nama": "Perubahan unsur",
+              "cakupan": "Penambahan, pengurangan, warna, dan arsiran pada urutan gambar."
+            }
+          ]
+        },
+        {
+          "kode": "TIU-F2",
+          "nama": "Analogi",
+          "subTopik": [
+            {
+              "kode": "TIU-F2-01",
+              "nama": "Rotasi dan refleksi",
+              "cakupan": "Hubungan gambar berdasarkan rotasi dan refleksi."
+            },
+            {
+              "kode": "TIU-F2-02",
+              "nama": "Perubahan ukuran dan jumlah unsur",
+              "cakupan": "Hubungan gambar berdasarkan perubahan ukuran dan jumlah unsur."
+            }
+          ]
+        },
+        {
+          "kode": "TIU-F3",
+          "nama": "Penalaran Matriks",
+          "subTopik": [
+            {
+              "kode": "TIU-F3-01",
+              "nama": "Pola baris dan kolom matriks 3x3",
+              "cakupan": "Menentukan gambar yang melengkapi pola matriks 3x3."
+            },
+            {
+              "kode": "TIU-F3-02",
+              "nama": "Sudut pandang dan jaring-jaring kubus",
+              "cakupan": "Menentukan tampilan dari sudut pandang lain dan jaring-jaring kubus."
+            },
+            {
+              "kode": "TIU-F3-03",
+              "nama": "Gambar yang tidak sesuai",
+              "cakupan": "Menentukan gambar yang tidak mengikuti pola."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

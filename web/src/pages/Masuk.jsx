@@ -4,13 +4,26 @@ import { Layar, Logo, Galat } from '../components/Dasar.jsx';
 
 export default function Masuk() {
   const [daftar, setDaftar] = useState(false);
+  const [lupa, setLupa] = useState(false); // mode kirim tautan atur ulang kata sandi
   const [email, setEmail] = useState('');
   const [sandi, setSandi] = useState('');
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState('');
   const [info, setInfo] = useState('');
 
+  async function kirimTautan(e) {
+    e.preventDefault();
+    setSibuk(true);
+    setGalat('');
+    setInfo('');
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
+    setSibuk(false);
+    if (error) setGalat(error.message);
+    else setInfo('Jika email itu terdaftar, tautan untuk mengatur ulang kata sandi sudah dikirim. Cek kotak masuk dan folder spam.');
+  }
+
   async function kirim(e) {
+    if (lupa) return kirimTautan(e);
     e.preventDefault();
     setSibuk(true);
     setGalat('');
@@ -24,6 +37,7 @@ export default function Masuk() {
     } else if (daftar && !data.session) {
       setInfo('Akun dibuat. Cek email Anda untuk konfirmasi, lalu masuk.');
     }
+    return undefined;
   }
 
   return (
@@ -31,10 +45,12 @@ export default function Masuk() {
       <div className="flex flex-1 flex-col justify-center">
         <Logo className="mx-auto h-14" />
         <h1 className="mt-8 text-center text-2xl font-extrabold">
-          {daftar ? 'Buat akun' : 'Selamat datang'}
+          {lupa ? 'Lupa kata sandi' : daftar ? 'Buat akun' : 'Selamat datang'}
         </h1>
         <p className="mt-1 text-center text-sm text-redup">
-          Latihan soal bertahap untuk berbagai tes. Naik level terus sampai ahli.
+          {lupa
+            ? 'Masukkan email akunmu. Kami kirim tautan untuk membuat kata sandi baru.'
+            : 'Latihan soal bertahap untuk berbagai tes. Naik level terus sampai ahli.'}
         </p>
 
         <form onSubmit={kirim} className="mt-8 space-y-3">
@@ -47,6 +63,7 @@ export default function Masuk() {
             onChange={(e) => setEmail(e.target.value)}
             className="w-full rounded-2xl border border-line bg-card px-4 py-3.5 outline-none focus:border-aksen"
           />
+          {!lupa && (
           <input
             type="password"
             required
@@ -57,6 +74,20 @@ export default function Masuk() {
             onChange={(e) => setSandi(e.target.value)}
             className="w-full rounded-2xl border border-line bg-card px-4 py-3.5 outline-none focus:border-aksen"
           />
+          )}
+          {!daftar && !lupa && (
+            <button
+              type="button"
+              onClick={() => {
+                setLupa(true);
+                setGalat('');
+                setInfo('');
+              }}
+              className="block text-sm text-aksen"
+            >
+              Lupa kata sandi?
+            </button>
+          )}
           {galat && <Galat pesan={galat} />}
           {info && <p className="rounded-2xl bg-lime/10 p-3 text-sm text-lime">{info}</p>}
           <button
@@ -64,19 +95,25 @@ export default function Masuk() {
             disabled={sibuk}
             className="w-full rounded-2xl bg-lime py-3.5 font-bold text-bg disabled:opacity-60"
           >
-            {sibuk ? 'Memproses…' : daftar ? 'Daftar' : 'Masuk'}
+            {sibuk ? 'Memproses…' : lupa ? 'Kirim tautan' : daftar ? 'Daftar' : 'Masuk'}
           </button>
         </form>
 
         <button
           onClick={() => {
+            if (lupa) {
+              setLupa(false);
+              setGalat('');
+              setInfo('');
+              return;
+            }
             setDaftar(!daftar);
             setGalat('');
             setInfo('');
           }}
           className="mt-5 text-center text-sm text-aksen"
         >
-          {daftar ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar'}
+          {lupa ? 'Kembali ke halaman masuk' : daftar ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar'}
         </button>
       </div>
     </Layar>
