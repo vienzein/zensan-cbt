@@ -23,6 +23,16 @@ test('kode subtes tidak peka huruf besar/kecil; subtes asing memakai waktu bawaa
   assert.equal(waktuSoal('TWK', 1), 35);
 });
 
+test('CPNS: waktu per topik TIU (verbal, numerik, figural) dan TKP; topik tak dikenal memakai rumus subtes', () => {
+  assert.deepEqual([1, 2, 3, 4].map((l) => waktuSoal('TIU', l, 'Silogisme')), [50, 65, 65, 65]);
+  assert.deepEqual([1, 2].map((l) => waktuSoal('TIU', l, 'Deret Angka')), [70, 90]);
+  assert.deepEqual([1, 2].map((l) => waktuSoal('tiu', l, 'Penalaran Matriks')), [60, 80]);
+  assert.deepEqual([1, 2].map((l) => waktuSoal('TKP', l, 'Profesionalisme')), [45, 55]);
+  assert.deepEqual([1, 2].map((l) => waktuSoal('TWK', l, 'Integritas')), [35, 50]);
+  assert.equal(waktuSoal('TIU', 1, 'Topik Lain'), 35);
+  assert.equal(waktuSoal('TIU', 1), 35);
+});
+
 test('level tidak dikenal ditolak', () => {
   assert.throws(() => waktuSoal('NUM', 5));
   assert.throws(() => waktuSoal('NUM', 0));

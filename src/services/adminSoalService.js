@@ -244,7 +244,7 @@ async function ubahSoal(pool, id, body, admin) {
     throw new HttpError(422, 'VALIDATION_ERROR', 'Soal tidak valid', hasil.galat.map((g) => g.pesan));
   }
   const s = hasil.soal[0];
-  const waktu = s.waktu || waktuSoal(lama.subtes, s.level);
+  const waktu = s.waktu || waktuSoal(lama.subtes, s.level, nama.topik);
 
   const c = await pool.connect();
   try {

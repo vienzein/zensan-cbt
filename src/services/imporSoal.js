@@ -120,7 +120,7 @@ function validasi({ kolom, baris }) {
       waktu = Number(r.waktu_detik);
       if (!Number.isInteger(waktu) || waktu < 5 || waktu > 3600) salah('waktu_detik harus bilangan bulat 5-3600');
     } else if (levelSah && !stage) {
-      waktu = waktuSoal(r.subtes, level);
+      waktu = waktuSoal(r.subtes, level, r.topik);
     } // soal stage tanpa waktu: memakai target per soal milik stage (diisi saat menyimpan)
 
     let poin = POIN_BAWAAN;
