@@ -9,6 +9,7 @@ const { gabungLembaga, keluarLembaga } = require('../services/lembagaService');
 const { profilSiswa } = require('../services/profilService');
 const { programSiswa } = require('../services/aksesService');
 const { kelasSiswa } = require('../services/kelasService');
+const { setujuiSyarat } = require('../services/syaratService');
 
 const router = express.Router();
 
@@ -21,6 +22,15 @@ const needStudent = (req) => {
 router.get('/', async (req, res, next) => {
   try {
     res.json(await getMe(pool, needStudent(req)));
+  } catch (err) {
+    next(err);
+  }
+});
+
+/** POST /api/me/syarat {versi} — setuju pada Syarat & Ketentuan dan Kebijakan Privasi versi yang berlaku */
+router.post('/syarat', async (req, res, next) => {
+  try {
+    res.json(await setujuiSyarat(pool, needStudent(req), req.body && req.body.versi));
   } catch (err) {
     next(err);
   }

@@ -80,8 +80,8 @@ ATURAN SUBTOPIK
 
 ATURAN PENULISAN
 - Semua soal pilihan ganda, 5 opsi A sampai E (4 opsi A-D hanya bila pola bahan memang 4 opsi). Soal isian, benar/salah, atau pernyataan majemuk diubah menjadi pilihan ganda.
-- Teks polos. Tanpa markdown (**, #, tabel) di dalam blok soal. Tanpa LaTeX ($...$, \frac, \sqrt).
-- Simbol memakai karakter Unicode: x², x³, √, ×, ÷, ≤, ≥, ≠, ±, π, ∞, ∘, −. Pecahan ditulis (a+b)/(c+d). Pangkat rumit ditulis 2^(n+1). Indeks ditulis H₂O atau a_(n+1).
+- Teks polos tanpa markdown (**, #, tabel) di dalam blok soal.
+- Rumus matematika ditulis dengan LaTeX di antara tanda dolar. Hanya bagian rumusnya yang diapit $...$, kalimatnya tetap teks biasa. Contoh: $\frac{a+b}{c+d}$, $x^2$, $\sqrt{16}$, $a_{n+1}$, $2^{n+1}$. Di dalam rumus pakai perintah LaTeX (\times, \div, \leq, \geq, \neq, \pi, \pm, \infty), bukan simbol Unicode. Berlaku juga untuk opsi jawaban dan pembahasan. Angka biasa tanpa operasi rumit (mis. 45 atau 3,5) tidak perlu diapit $. Jangan pakai $$. Rupiah ditulis "Rp", bukan $. Soal non-matematika (TWK, TKP, literasi) tidak memakai LaTeX.
 - Hindari soal yang membutuhkan gambar, grafik, atau tabel. Bila sebuah soal benar-benar butuh gambar, sisipkan di dalam teks Soal satu kalimat berbentuk [PERLU GAMBAR: deskripsi gambar yang harus dibuat] supaya saya buatkan sendiri.
 - Bahasa Indonesia baku, jelas, tanpa ambigu. Jangan menyebut "berdasarkan bahan".
 - Opsi numerik diurutkan naik. Panjang opsi relatif seragam. Hindari "semua benar" dan "semua salah" kecuali pola bahan memang memakainya.
@@ -124,7 +124,7 @@ Ubah soal-soal terlampir ke format di bawah TANPA mengubah isi, angka, atau kunc
 PARAMETER: Tes [SNBT], Subtes [NUM], Topik [Aljabar dan Fungsi], subtopik (nama persis dari silabus terlampir) [Persamaan dan Fungsi Kuadrat; Fungsi dan Operasi Fungsi], Level [isi per soal bila tidak tertulis di bahan; kalau tidak yakin, tulis "?"].
 
 ATURAN
-- Teks polos tanpa markdown dan tanpa LaTeX. Simbol Unicode (x², √, ×, ÷, ≤, ≥, ≠, π, −). Pecahan ditulis (a+b)/(c+d).
+- Teks polos tanpa markdown. Rumus matematika ditulis dengan LaTeX di antara tanda dolar ($\frac{a+b}{c+d}$, $x^2$, $\sqrt{16}$; di dalam rumus pakai \times, \div, \leq, \geq, \neq, \pi). Rumus yang sudah berbentuk Unicode (x², √) boleh diubah ke LaTeX tanpa mengubah nilainya. Angka biasa tidak perlu diapit $. Jangan pakai $$. Rupiah ditulis "Rp", bukan $. Soal non-matematika tanpa LaTeX.
 - Satu subtopik atau lebih (dipisah " | ") dari topik yang sama.
 - Bila kunci atau pembahasan tidak ada di bahan, tulis "Kunci: ?" dan "Pembahasan:" kosong. JANGAN mengarang.
 - Bila ada bagian yang tidak terbaca, tulis [TIDAK TERBACA] di tempatnya.
