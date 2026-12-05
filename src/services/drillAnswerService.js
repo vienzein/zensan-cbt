@@ -64,6 +64,7 @@ function jawabDrill(pool, studentId, { attemptId, answer }) {
     let delta = 0;
     let efek = 'tanpa_rr';
     let speed = false;
+    let lambat = false;
     let tebakan;
     let kenaStrike = 0;
     const mine = scored.find((a) => a.questionId === answer.questionId);
@@ -80,6 +81,7 @@ function jawabDrill(pool, studentId, { attemptId, answer }) {
       delta = r.rrDelta;
       efek = r.efek;
       speed = r.isSpeedBonus;
+      lambat = r.isLambat === true;
       tebakan = r.isFlaggedGuess;
       kenaStrike = r.kenaStrike || 0;
     } else {
@@ -95,6 +97,7 @@ function jawabDrill(pool, studentId, { attemptId, answer }) {
       is_correct: mine.isCorrect,
       rr_delta: delta,
       is_speed_bonus: speed,
+      is_lambat: lambat,
       is_flagged_guess: tebakan,
       efek,
       kena_strike: kenaStrike,

@@ -40,8 +40,14 @@ module.exports = Object.freeze({
   CALIBRATION_RR_CLEAN: 30,     // RR awal hasil kalibrasi (PRD)
   CALIBRATION_RR_WRONG: 10,     // RR awal jika ada salah di level yang ditetapkan (PRD)
 
+  // Batas waktu hitung mundur drill per soal menurut level soal (detik): Level 1-2 = 3 menit, Level 3-4 = 5 menit.
+  // target_waktu_detik soal tetap berlaku sebagai "waktu yang disepakati": jawaban benar yang melewatinya
+  // hanya mendapat LAMBAT_GAIN_RATE dari poin (tanpa speed bonus). Penalti salah tidak berubah.
+  BATAS_WAKTU_DETIK: Object.freeze({ 1: 180, 2: 180, 3: 300, 4: 300 }),
+  LAMBAT_GAIN_RATE: 0.25,
+
   // Waktu habis tanpa jawaban di Level 1-2 tidak mengurangi RR, asalkan durasinya benar-benar
-  // mendekati batas waktu soal (server memeriksa; tombol Lewati tidak termasuk).
+  // mendekati batas waktu drill soal itu (3 menit; server memeriksa; tombol Lewati tidak termasuk).
   TIMEOUT_MIN_RATIO: 0.95,
   TIMEOUT_FREE_MAX_LEVEL: 2,
 
