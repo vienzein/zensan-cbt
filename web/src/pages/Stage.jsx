@@ -3,6 +3,7 @@ import { api } from '../lib/api.js';
 import { Layar, Memuat, Galat } from '../components/Dasar.jsx';
 import LaporSoal from '../components/LaporSoal.jsx';
 import TeksSoal from '../components/TeksSoal.jsx';
+import Rumus from '../components/Rumus.jsx';
 
 const mmss = (d) => `${String(Math.floor(d / 60)).padStart(2, '0')}:${String(d % 60).padStart(2, '0')}`;
 const jam = (iso) => new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
@@ -207,7 +208,7 @@ function Kerjakan({ sesi, onSelesai }) {
               className={`flex min-h-[57px] w-full items-center gap-3 rounded-[13px] border px-[15px] py-[13px] text-left font-bold ${pilihan === o.kode ? 'border-lime bg-card-2' : 'border-line bg-card-2'}`}
             >
               <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg text-sm font-bold ${pilihan === o.kode ? 'bg-lime text-bg' : 'bg-card text-aksen'}`}>{o.kode}</span>
-              <span>{o.teks}</span>
+              <span><Rumus teks={o.teks} /></span>
             </button>
           )) : (
             <input

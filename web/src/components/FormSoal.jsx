@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { api } from '../lib/api.js';
 import TeksSoal from './TeksSoal.jsx';
+import Rumus from './Rumus.jsx';
 
 // Form soal untuk admin: dipakai untuk soal baru (awal = null) dan edit soal (awal = data dari /admin/soal/:id).
 // Saat edit, subtes dan topik tetap; yang boleh diubah: isi soal, opsi, kunci, level, waktu, gambar, subtopik.
@@ -222,7 +223,7 @@ export default function FormSoal({ pilihan, awal, onSelesai }) {
           <ul className="mt-2 space-y-1 text-sm">
             {opsiTerisi.map((h) => (
               <li key={h}>
-                <b>{h}{kunci === h ? ' ✓' : ''}.</b> {opsi[h]}
+                <b>{h}{kunci === h ? ' ✓' : ''}.</b> <Rumus teks={opsi[h]} />
               </li>
             ))}
           </ul>

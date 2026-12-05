@@ -3,6 +3,7 @@ import { api } from '../lib/api.js';
 import { Layar, Galat } from '../components/Dasar.jsx';
 import LaporSoal from '../components/LaporSoal.jsx';
 import TeksSoal from '../components/TeksSoal.jsx';
+import Rumus from '../components/Rumus.jsx';
 
 // Halaman mengerjakan soal. Dipakai untuk drill dan Domain 0.
 // Server menilai semuanya sekali di akhir sesi; di sini kita hanya mencatat jawaban dan lama pengerjaan
@@ -198,7 +199,7 @@ export default function Ujian({ sesi, onSelesai, onKeluar }) {
                   >
                     {o.kode}
                   </span>
-                  <span>{o.teks}</span>
+                  <span><Rumus teks={o.teks} /></span>
                 </button>
               ))
             ) : (

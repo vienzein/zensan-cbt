@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Layar } from '../components/Dasar.jsx';
 import LaporSoal from '../components/LaporSoal.jsx';
 import TeksSoal from '../components/TeksSoal.jsx';
+import Rumus from '../components/Rumus.jsx';
 
 function jam(iso) {
   return new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
@@ -143,7 +144,7 @@ function Tinjauan({ h }) {
                 }`}
               >
                 <span className="font-bold">{o.kode}.</span>
-                <span className="flex-1">{o.teks}</span>
+                <span className="flex-1"><Rumus teks={o.teks} /></span>
                 {benar && <span className="text-xs font-bold">kunci</span>}
                 {pilihan && !benar && <span className="text-xs font-bold">jawaban Anda</span>}
               </div>
@@ -155,7 +156,7 @@ function Tinjauan({ h }) {
       {h.pembahasan ? (
         <div className="mt-3 rounded-xl bg-card-2 p-3">
           <p className="text-[11px] font-extrabold tracking-[0.16em] text-aksen uppercase">Pembahasan</p>
-          <p className="mt-1 whitespace-pre-wrap leading-relaxed">{h.pembahasan}</p>
+          <p className="mt-1 whitespace-pre-wrap leading-relaxed"><Rumus teks={h.pembahasan} /></p>
           {h.pembahasan_gambar_url && (
             <img src={h.pembahasan_gambar_url} alt="" className="mt-2 max-h-56 w-full rounded-xl object-contain" />
           )}
