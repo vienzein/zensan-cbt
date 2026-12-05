@@ -44,6 +44,7 @@ async function panggil(method, path, body, berkas) {
 
 export const api = {
   me: () => panggil('GET', '/me'),
+  setujuiSyarat: (versi) => panggil('POST', '/me/syarat', { versi }),
   pilihTes: (id) => panggil('PUT', '/me/tes', { curriculum_group_id: id }),
   daftarTes: async () => (await panggil('GET', '/kurikulum')).tes,
   beranda: (id) => panggil('GET', `/kurikulum/${id}/beranda`),

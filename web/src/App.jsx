@@ -14,6 +14,7 @@ import Portal from './pages/Portal.jsx';
 import Bayar from './pages/Bayar.jsx';
 import Kelas from './pages/Kelas.jsx';
 import SandiBaru from './pages/SandiBaru.jsx';
+import GerbangSyarat from './pages/GerbangSyarat.jsx';
 import { Layar, Memuat, Galat } from './components/Dasar.jsx';
 
 export default function App() {
@@ -56,6 +57,15 @@ export default function App() {
       setAkses(null); // Portal tetap tampil tanpa status akses
     }
   }, []);
+
+  // Siswa yang mencentang syarat saat mendaftar tercatat di metadata akun: catat persetujuannya otomatis.
+  // Siswa lain (akun lama, atau dokumen berubah) melihat layar GerbangSyarat.
+  const sudahCentang = !!(me && sesi?.user?.user_metadata?.syarat_versi === me.syarat_versi);
+  useEffect(() => {
+    if (me?.perlu_setuju && sudahCentang) {
+      api.setujuiSyarat(me.syarat_versi).then(muatProfil).catch(() => {});
+    }
+  }, [me, sudahCentang, muatProfil]);
 
   useEffect(() => {
     if (sesi) {
@@ -104,6 +114,9 @@ export default function App() {
     );
   }
   if (!me) return <Memuat />;
+  if (me.perlu_setuju) {
+    return sudahCentang ? <Memuat /> : <GerbangSyarat versi={me.syarat_versi} onSelesai={muatProfil} />;
+  }
 
   // Akun admin tidak pernah melihat halaman drill: langsung ke ruang admin sesuai perannya.
   if (me.is_admin) return <Admin me={me} onKeluar={() => supabase.auth.signOut()} />;
