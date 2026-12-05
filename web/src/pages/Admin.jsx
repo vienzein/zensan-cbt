@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { Memuat, Galat } from '../components/Dasar.jsx';
 import FormSoal from '../components/FormSoal.jsx';
+import Rumus from '../components/Rumus.jsx';
 import { useMuat, Kartu, tgl } from '../components/AdminDasar.jsx';
 import { Persetujuan, SoalSaya, Lembaga } from './AdminLembaga.jsx';
 import LaporanSiswa, { DetailSiswaLaporan } from './AdminLaporanSiswa.jsx';
@@ -102,21 +103,21 @@ function DetailLaporan({ id, label, onKembali, onSelesai, onEdit }) {
         #{soal.id} · {soal.subtes} / {soal.topik} · Level {soal.level} ·{' '}
         {soal.aktif ? 'aktif' : `TERSEMBUNYI (${soal.tersembunyi_karena || 'nonaktif'})`}
       </p>
-      <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{soal.teks}</p>
+      <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed"><Rumus teks={soal.teks} /></p>
       {soal.gambar_url && (
         <img src={soal.gambar_url} alt="Gambar soal" className="mt-3 max-h-64 rounded-xl border border-line" />
       )}
       <ul className="mt-3 space-y-1 text-sm">
         {soal.opsi.map((o) => (
           <li key={o.kode} className="whitespace-pre-wrap">
-            <b>{o.kode}.</b> {o.teks}
+            <b>{o.kode}.</b> <Rumus teks={o.teks} />
           </li>
         ))}
       </ul>
       <p className="mt-3 text-sm">
         <b>Kunci tersimpan:</b> {kunci}
       </p>
-      {soal.pembahasan && <p className="mt-2 whitespace-pre-wrap text-xs text-redup">{soal.pembahasan}</p>}
+      {soal.pembahasan && <p className="mt-2 whitespace-pre-wrap text-xs text-redup"><Rumus teks={soal.pembahasan} /></p>}
       <button
         onClick={() => onEdit(soal.id)}
         className="mt-3 w-full rounded-xl border border-aksen py-3 text-sm font-bold text-aksen"
