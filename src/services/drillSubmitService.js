@@ -5,6 +5,7 @@ const { HttpError } = require('../errors');
 const { isAnswerCorrect } = require('./grading');
 const { calculateSessionRR, scoreAnswer } = require('./drillScoring');
 const { loadAssignedQuestionIds } = require('./attemptQuestions');
+const { muatStatistik } = require('./statistikSoal');
 
 const RANKED_MODE = 'drill_ranked';
 const FREE_MODE = 'drill_free';
@@ -84,12 +85,13 @@ async function submitDrill(pool, studentId, { attemptId, answers }) {
 
     // Bahan tinjauan (kunci + pembahasan) baru dikirim SETELAH sesi selesai
     const review = await loadReview(client, scored.map((a) => a.questionId));
+    const statistik = await muatStatistik(client, scored.map((a) => a.questionId));
 
     await client.query('COMMIT');
 
     return buildResponse({
       attemptId, mode: attempt.mode, scored, calc, topicRows,
-      jumlahBenar, jumlahSalah, totalDurasiInt, review,
+      jumlahBenar, jumlahSalah, totalDurasiInt, review, statistik,
     });
   } catch (err) {
     try {
@@ -456,7 +458,7 @@ async function updateTopicMastery(client, studentId, updates) {
 // ---------------------------------------------------------------------------
 
 function buildResponse({
-  attemptId, mode, scored, calc, topicRows, jumlahBenar, jumlahSalah, totalDurasiInt, review = new Map(),
+  attemptId, mode, scored, calc, topicRows, jumlahBenar, jumlahSalah, totalDurasiInt, review = new Map(), statistik = new Map(),
 }) {
   const firstLog = new Map();
   for (const l of calc.logs) {
@@ -487,6 +489,7 @@ function buildResponse({
         kunci_jawaban: tinjau.kunci_jawaban ?? null,
         pembahasan: tinjau.pembahasan ?? null,
         pembahasan_gambar_url: tinjau.pembahasan_gambar_url ?? null,
+        statistik: statistik.get(Number(r.questionId)) ?? null,
         rr_delta: r.rrDelta,
         is_speed_bonus: r.isSpeedBonus,
         is_flagged_guess: r.isFlaggedGuess,

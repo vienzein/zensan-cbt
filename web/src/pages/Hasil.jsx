@@ -124,6 +124,33 @@ export default function Hasil({ mode, hasil, onKembali }) {
   );
 }
 
+const NAMA_TINGKAT = { mudah: 'Soal mudah', sedang: 'Soal sedang', sulit: 'Soal sulit' };
+const WARNA_TINGKAT = { mudah: 'text-lime', sedang: 'text-aksen', sulit: 'text-bahaya' };
+
+// Statistik soal: persentase siswa yang menjawab benar (muncul setelah cukup banyak penjawab).
+function StatistikSoal({ s }) {
+  return (
+    <div className="mt-3 rounded-xl bg-card-2 p-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-sm font-bold">
+          {s.persen_benar}% siswa menjawab benar
+        </p>
+        <span className={`text-xs font-bold ${WARNA_TINGKAT[s.tingkat] || 'text-redup'}`}>{NAMA_TINGKAT[s.tingkat]}</span>
+      </div>
+      <div
+        className="mt-2 h-2 overflow-hidden rounded-full bg-bahaya/30"
+        role="img"
+        aria-label={`${s.persen_benar}% benar, ${s.persen_salah}% salah`}
+      >
+        <div className="h-full bg-lime" style={{ width: `${s.persen_benar}%` }} />
+      </div>
+      <p className="mt-1.5 text-[11px] text-redup">
+        Dari {s.jumlah_penjawab} siswa: {s.persen_benar}% benar, {s.persen_salah}% salah.
+      </p>
+    </div>
+  );
+}
+
 // Tinjauan satu soal: teks soal, pilihan (kunci hijau, jawaban Anda merah bila salah), dan pembahasan.
 function Tinjauan({ h }) {
   const opsi = Array.isArray(h.opsi_jawaban) ? h.opsi_jawaban : [];
@@ -152,6 +179,7 @@ function Tinjauan({ h }) {
           })}
         </div>
       )}
+      {h.statistik && <StatistikSoal s={h.statistik} />}
       {!h.jawaban_siswa && <p className="mt-2 text-xs text-redup">Tidak dijawab.</p>}
       {h.pembahasan ? (
         <div className="mt-3 rounded-xl bg-card-2 p-3">
