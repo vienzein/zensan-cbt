@@ -60,5 +60,12 @@ module.exports = app;
 
 if (require.main === module) {
   const port = Number(process.env.PORT || 3000);
-  app.listen(port, () => console.log(`API berjalan di :${port}`));
+  // Express 5 mengirim galat ke callback bila server gagal dibuka (mis. port sedang dipakai).
+  app.listen(port, (err) => {
+    if (err) {
+      console.error(err.code === 'EADDRINUSE' ? `Port ${port} sedang dipakai proses lain` : `Server gagal berjalan: ${err.message}`);
+      process.exit(1);
+    }
+    console.log(`API berjalan di :${port}`);
+  });
 }
