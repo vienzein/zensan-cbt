@@ -1,0 +1,111 @@
+import { useEffect, useState } from 'react';
+import { api } from '../lib/api.js';
+import { Memuat, Galat, Batang } from '../components/Dasar.jsx';
+import TeksSoal from '../components/TeksSoal.jsx';
+import Rumus from '../components/Rumus.jsx';
+
+// Hasil tryout: nilai benar/salah/kosong per bagian, lalu tinjauan semua soal dengan pembahasan.
+
+const sama = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const teksJawab = (j) => (Array.isArray(j) ? j.join(', ') : j ?? '');
+
+function Tinjau({ t }) {
+  const [buka, setBuka] = useState(false);
+  const kosong = t.jawaban_siswa === null || t.jawaban_siswa === undefined || t.jawaban_siswa === '' || (Array.isArray(t.jawaban_siswa) && !t.jawaban_siswa.length);
+  const status = kosong ? 'Kosong' : t.is_correct ? 'Benar' : 'Salah';
+  const warna = kosong ? 'bg-card-2 text-redup' : t.is_correct ? 'bg-lime/15 text-lime' : 'bg-bahaya/15 text-bahaya';
+  const opsi = Array.isArray(t.opsi_jawaban) ? t.opsi_jawaban : [];
+  return (
+    <li className="rounded-2xl border border-line bg-card p-4">
+      <button onClick={() => setBuka(!buka)} className="flex w-full items-center justify-between gap-2 text-left">
+        <span className="font-bold">Soal {t.urutan}{t.ragu ? ' · ragu' : ''}</span>
+        <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${warna}`}>{status}</span>
+      </button>
+      {buka && (
+        <div className="mt-3">
+          <TeksSoal teks={t.soal_teks} />
+          {t.soal_gambar_url && <img src={t.soal_gambar_url} alt="" className="mt-3 max-h-64 w-full rounded-xl object-contain" />}
+          {opsi.length > 0 && (
+            <ul className="mt-3 space-y-1.5 text-sm">
+              {opsi.map((o) => {
+                const benar = Array.isArray(t.kunci_jawaban) ? t.kunci_jawaban.includes(o.kode) : t.kunci_jawaban === o.kode;
+                const dipilih = Array.isArray(t.jawaban_siswa) ? t.jawaban_siswa.includes(o.kode) : t.jawaban_siswa === o.kode;
+                return (
+                  <li key={o.kode} className={`rounded-lg border px-3 py-2 ${benar ? 'border-lime bg-lime/10' : dipilih ? 'border-bahaya bg-bahaya/10' : 'border-line'}`}>
+                    <b>{o.kode}.</b> <Rumus teks={o.teks} />{benar ? ' ✓' : dipilih ? ' ✗' : ''}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {opsi.length === 0 && (
+            <p className="mt-3 text-sm">Jawabanmu: <b>{teksJawab(t.jawaban_siswa) || '-'}</b> · Kunci: <b>{teksJawab(t.kunci_jawaban)}</b></p>
+          )}
+          {!sama(t.kunci_jawaban, t.jawaban_siswa) && opsi.length > 0 && !kosong && (
+            <p className="mt-2 text-xs text-redup">Jawabanmu: {teksJawab(t.jawaban_siswa)} · Kunci: {teksJawab(t.kunci_jawaban)}</p>
+          )}
+          {t.pembahasan && (
+            <div className="mt-3 rounded-xl bg-card-2 p-3 text-sm">
+              <p className="mb-1 text-xs font-bold text-redup">Pembahasan</p>
+              <TeksSoal teks={t.pembahasan} className="text-sm leading-relaxed" />
+              {t.pembahasan_gambar_url && <img src={t.pembahasan_gambar_url} alt="" className="mt-2 max-h-64 w-full rounded-xl object-contain" />}
+            </div>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+export default function TryoutHasil({ id, onKembali }) {
+  const [d, setD] = useState(null);
+  const [galat, setGalat] = useState('');
+  const muat = () => {
+    setGalat('');
+    api.tryoutHasil(id).then(setD).catch((e) => setGalat(e.message));
+  };
+  useEffect(muat, [id]);
+
+  if (galat) {
+    return (
+      <div className="mx-auto w-full max-w-md px-5 pt-6">
+        <Galat pesan={galat} aksi="Coba lagi" onAksi={muat} />
+        <button onClick={onKembali} className="mt-4 text-sm font-bold text-redup">← Kembali</button>
+      </div>
+    );
+  }
+  if (!d) return <Memuat />;
+  return (
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-6 pb-10 lg:max-w-3xl">
+      <button onClick={onKembali} className="self-start text-sm font-bold text-redup">← Kembali ke daftar tryout</button>
+      <h1 className="mt-4 text-[26px] font-extrabold leading-tight tracking-tight">{d.paket.nama}</h1>
+      <section className="mt-4 rounded-3xl border border-lime/50 bg-card p-5">
+        <p className="text-xs text-redup">Total</p>
+        <p className="text-4xl font-extrabold">{d.skor.benar}<span className="text-lg text-redup"> / {d.skor.total} benar</span></p>
+        <p className="mt-1 text-sm text-redup">{d.skor.salah} salah · {d.skor.kosong} kosong · {d.skor.persen}%</p>
+      </section>
+      <h2 className="mt-6 mb-3 text-lg font-extrabold">Per subtes</h2>
+      <ul className="space-y-3">
+        {d.bagian.map((b) => (
+          <li key={b.bagian} className="rounded-2xl border border-line bg-card p-4">
+            <div className="flex items-center justify-between">
+              <span className="font-bold">{b.subtes}</span>
+              <span className="text-sm font-bold">{b.benar}/{b.total}</span>
+            </div>
+            <div className="mt-2"><Batang persen={b.persen} /></div>
+            <p className="mt-1 text-xs text-redup">{b.salah} salah · {b.kosong} kosong</p>
+          </li>
+        ))}
+      </ul>
+      <h2 className="mt-6 mb-3 text-lg font-extrabold">Tinjauan &amp; pembahasan</h2>
+      {d.bagian.map((b) => (
+        <div key={b.bagian} className="mb-4">
+          <p className="mb-2 text-sm font-bold text-redup">{b.subtes}</p>
+          <ul className="space-y-2">
+            {d.tinjauan.filter((t) => t.bagian === b.bagian).map((t) => <Tinjau key={t.question_id} t={t} />)}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}

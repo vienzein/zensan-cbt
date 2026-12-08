@@ -45,7 +45,7 @@ function KartuModul({ ikon, judul, deskripsi, chip, onKlik, nonaktif }) {
   );
 }
 
-export default function Portal({ me, akses, onBukaCbt, onBukaKelas, onBayar }) {
+export default function Portal({ me, akses, onBukaCbt, onBukaKelas, onBukaTryout, onBayar }) {
   const [kelas, setKelas] = useState(null);
   useEffect(() => {
     api.kelas().then(setKelas).catch(() => setKelas([]));
@@ -53,6 +53,7 @@ export default function Portal({ me, akses, onBukaCbt, onBukaKelas, onBayar }) {
   const berikut = kelas && kelas[0];
   const nama = me.nama || me.email.split('@')[0];
   const cbt = akses?.find((p) => p.kode === 'cbt');
+  const tryout = akses?.find((p) => p.kode === 'tryout');
   const gratis = Boolean(cbt?.terbatas);
 
   return (
@@ -98,6 +99,13 @@ export default function Portal({ me, akses, onBukaCbt, onBukaKelas, onBayar }) {
           deskripsi="Latihan soal SNBT berjenjang. Naikkan level dan pantau pencapaianmu."
           chip={<ChipAkses p={cbt} />}
           onKlik={onBukaCbt}
+        />
+        <KartuModul
+          ikon="latihan"
+          judul="Tryout"
+          deskripsi="Simulasi ujian lengkap dengan timer per subtes, nilai, dan pembahasan."
+          chip={tryout ? <ChipAkses p={tryout} /> : null}
+          onKlik={onBukaTryout}
         />
         <KartuModul
           ikon="kelas"

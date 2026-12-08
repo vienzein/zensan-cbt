@@ -10,6 +10,7 @@ const persetujuanSvc = require('../services/persetujuanService');
 const laporanLembagaSvc = require('../services/laporanLembagaService');
 const aksesSvc = require('../services/aksesService');
 const kelasSvc = require('../services/kelasService');
+const tryoutPaketSvc = require('../services/tryoutPaketService');
 const { requireSuper } = require('../middleware/admin');
 
 const router = express.Router();
@@ -129,5 +130,16 @@ router.post('/program', requireSuper, jalan(async (req, res) => res.status(201).
 // Rute tetap '/program/akses' harus sebelum '/program/:kode'
 router.post('/program/akses', requireSuper, jalan(async (req, res) => res.json(await kelasSvc.beriAkses(pool, req.body))));
 router.patch('/program/:kode', requireSuper, jalan(async (req, res) => res.json(await kelasSvc.ubahProgram(pool, req.params.kode, req.body))));
+
+// ---- Tryout paket (subtes, jumlah soal, durasi diatur admin) ----
+router.get('/tryout-pilihan', requireSuper, jalan(async (req, res) => res.json(await tryoutPaketSvc.pilihan(pool))));
+router.get('/tryout', requireSuper, jalan(async (req, res) => res.json({ paket: await tryoutPaketSvc.daftarPaket(pool) })));
+router.post('/tryout', requireSuper, jalan(async (req, res) => res.status(201).json(await tryoutPaketSvc.buatPaket(pool, req.admin.id, req.body))));
+router.get('/tryout/:id', requireSuper, jalan(async (req, res) => res.json(await tryoutPaketSvc.detailPaket(pool, req.params.id))));
+router.put('/tryout/:id', requireSuper, jalan(async (req, res) => res.json(await tryoutPaketSvc.ubahPaket(pool, req.params.id, req.body))));
+router.delete('/tryout/:id', requireSuper, jalan(async (req, res) => res.json(await tryoutPaketSvc.hapusPaket(pool, req.params.id))));
+router.post('/tryout/:id/susun-soal', requireSuper, jalan(async (req, res) => res.json(await tryoutPaketSvc.susunSoal(pool, req.params.id))));
+router.post('/tryout/:id/terbit', requireSuper, jalan(async (req, res) => res.json(await tryoutPaketSvc.terbitkan(pool, req.params.id))));
+router.post('/tryout/:id/arsip', requireSuper, jalan(async (req, res) => res.json(await tryoutPaketSvc.arsipkan(pool, req.params.id))));
 
 module.exports = router;

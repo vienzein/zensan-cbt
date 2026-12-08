@@ -13,6 +13,7 @@ import Profil from './pages/Profil.jsx';
 import Portal from './pages/Portal.jsx';
 import Bayar from './pages/Bayar.jsx';
 import Kelas from './pages/Kelas.jsx';
+import Tryout from './pages/Tryout.jsx';
 import SandiBaru from './pages/SandiBaru.jsx';
 import GerbangSyarat from './pages/GerbangSyarat.jsx';
 import { Layar, Memuat, Galat } from './components/Dasar.jsx';
@@ -142,6 +143,7 @@ export default function App() {
     );
   }
   if (modul === 'kelas') return <Kelas onKembali={keHome} />;
+  if (modul === 'tryout') return <Tryout onKembali={keHome} />;
   if (modul === 'home') {
     return (
       <Portal
@@ -149,6 +151,7 @@ export default function App() {
         akses={akses}
         onBukaCbt={() => setModul('cbt')}
         onBukaKelas={() => setModul('kelas')}
+        onBukaTryout={() => setModul('tryout')}
         onBayar={(program) => bukaBayar(program || null, null)}
       />
     );

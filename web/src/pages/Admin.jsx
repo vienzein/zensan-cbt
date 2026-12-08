@@ -8,6 +8,7 @@ import { Persetujuan, SoalSaya, Lembaga } from './AdminLembaga.jsx';
 import LaporanSiswa, { DetailSiswaLaporan } from './AdminLaporanSiswa.jsx';
 import Pembayaran from './AdminPembayaran.jsx';
 import AdminKelas from './AdminKelas.jsx';
+import AdminTryout from './AdminTryout.jsx';
 
 // Halaman admin: ringkasan, laporan soal, siswa, dan jumlah soal per subtopik. Hanya muncul bila akun is_admin.
 
@@ -20,6 +21,7 @@ const TAB_SUPER = [
   ['siswa', 'Siswa'],
   ['pembayaran', 'Pembayaran'],
   ['kelas', 'Kelas'],
+  ['tryout', 'Tryout'],
   ['lembaga', 'Lembaga'],
   ['bank', 'Bank soal'],
 ];
@@ -691,6 +693,7 @@ export default function Admin({ me, onKeluar }) {
           {tab === 'siswa' && <Siswa />}
           {tab === 'pembayaran' && <Pembayaran onUbah={muatMenungguBayar} />}
           {tab === 'kelas' && <AdminKelas />}
+          {tab === 'tryout' && <AdminTryout />}
           {tab === 'lembaga' && <Lembaga />}
           {tab === 'bank' && <BankSoal />}
         </>
