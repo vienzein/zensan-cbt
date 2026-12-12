@@ -4,6 +4,7 @@ const { HttpError } = require('../errors');
 const { composeSession, poolKey } = require('./sessionComposer');
 const { assignQuestions } = require('./attemptQuestions');
 const { hasPassedDomain0 } = require('./domain0Service');
+const { batasWaktuDetik } = require('./drillScoring');
 
 /**
  * Memulai sesi drill: pilih soal di server, buat attempt, simpan daftar soal sesi.
@@ -181,6 +182,7 @@ async function startDrill(pool, studentId, { subjectId, mode, topicIds, subtopic
           soal_gambar_url: q.soal_gambar_url,
           opsi_jawaban: q.opsi_jawaban,
           target_waktu_detik: q.target_waktu_detik,
+          batas_waktu_detik: batasWaktuDetik(q.level_soal),
         };
       }),
     };

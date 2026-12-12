@@ -22,13 +22,25 @@ function scoreAnswer({ isCorrect, durasi, targetWaktu, poinReward, levelSoal }) 
   const isFlaggedGuess = durasi < targetWaktu * C.GUESS_THRESHOLD;
   const isSpeedBonus =
     isCorrect && !isFlaggedGuess && durasi < targetWaktu * C.SPEED_BONUS_THRESHOLD;
+  // Benar tetapi melewati waktu yang disepakati (target waktu soal): poin hanya sebagian kecil.
+  const isLambat = isCorrect && durasi > targetWaktu;
 
   const pengali = C.GAIN_MULTIPLIER[levelSoal] || 1;
-  const delta = isCorrect
-    ? Math.round((poinReward + (isSpeedBonus ? pct(poinReward, C.SPEED_BONUS_RATE) : 0)) * pengali)
-    : -pct(poinReward, C.WRONG_PENALTY_RATE);
+  let delta;
+  if (!isCorrect) {
+    delta = -pct(poinReward, C.WRONG_PENALTY_RATE);
+  } else if (isLambat) {
+    delta = poinReward > 0 ? Math.max(1, Math.round(poinReward * C.LAMBAT_GAIN_RATE * pengali)) : 0;
+  } else {
+    delta = Math.round((poinReward + (isSpeedBonus ? pct(poinReward, C.SPEED_BONUS_RATE) : 0)) * pengali);
+  }
 
-  return { delta, isSpeedBonus, isFlaggedGuess };
+  return { delta, isSpeedBonus, isFlaggedGuess, isLambat };
+}
+
+/** Batas waktu hitung mundur drill (detik) untuk satu soal menurut levelnya. */
+function batasWaktuDetik(levelSoal) {
+  return C.BATAS_WAKTU_DETIK[levelSoal] || C.BATAS_WAKTU_DETIK[2];
 }
 
 /**
@@ -104,13 +116,14 @@ function calculateSessionRR({ answers, subtopicState, topicState, topicCounts = 
   let totalRrDelta = 0;
 
   for (const a of answers) {
-    const { delta, isSpeedBonus, isFlaggedGuess } = scoreAnswer(a);
+    const { delta, isSpeedBonus, isFlaggedGuess, isLambat } = scoreAnswer(a);
     const res = {
       urutan: a.urutan,
       questionId: a.questionId,
       rrDelta: 0,
       isSpeedBonus,
       isFlaggedGuess,
+      isLambat,
       efek: 'diterapkan', // 'diterapkan' | 'cooldown' | 'diabaikan' | 'waktu_habis'
     };
     results.push(res);
@@ -122,10 +135,11 @@ function calculateSessionRR({ answers, subtopicState, topicState, topicCounts = 
     // batas waktu soal (jadi tombol Lewati tidak bisa dipakai untuk menghindari pengurangan RR).
     if (
       a.waktuHabis === true && a.jawaban === null && a.levelSoal <= C.TIMEOUT_FREE_MAX_LEVEL &&
-      a.durasi >= a.targetWaktu * C.TIMEOUT_MIN_RATIO && !lockedTopics.has(tid)
+      a.durasi >= batasWaktuDetik(a.levelSoal) * C.TIMEOUT_MIN_RATIO && !lockedTopics.has(tid)
     ) {
       res.efek = 'waktu_habis';
       res.isSpeedBonus = false;
+      res.isLambat = false;
       res.isFlaggedGuess = false;
       res.kenaStrike = 0;
       continue;
@@ -135,6 +149,7 @@ function calculateSessionRR({ answers, subtopicState, topicState, topicCounts = 
     if (lockedTopics.has(tid)) {
       res.efek = 'cooldown';
       res.isSpeedBonus = false;
+      res.isLambat = false;
       continue;
     }
 
@@ -149,6 +164,7 @@ function calculateSessionRR({ answers, subtopicState, topicState, topicCounts = 
       if (!topic.is_elite) {
         res.efek = 'diabaikan';
         res.isSpeedBonus = false;
+        res.isLambat = false;
         continue;
       }
       const r = applyRr(topic, 'elite_rr', delta, a.isCorrect);
@@ -273,4 +289,4 @@ function calculateSessionRR({ answers, subtopicState, topicState, topicCounts = 
   };
 }
 
-module.exports = { calculateSessionRR, scoreAnswer, applyRr };
+module.exports = { calculateSessionRR, scoreAnswer, applyRr, batasWaktuDetik };
