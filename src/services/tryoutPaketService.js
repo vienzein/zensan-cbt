@@ -5,8 +5,12 @@ const { withTx, advisoryLock } = require('./tx');
 const { isAnswerCorrect } = require('./grading');
 const { aksesAktif, bebasAkses } = require('./aksesLogic');
 const {
-  parsePaket, sinkronBagian, sisaDetik, ringkasNilai, bolehMengerjakan,
+  parsePaket, sinkronBagian, sisaDetik, ringkasNilai, bolehMengerjakan, samaStruktur, pilihPerWacana,
 } = require('./tryoutPaketLogic');
+
+// Soal yang layak masuk tryout: aktif, disetujui, tidak disembunyikan, bukan stage Domain 0, topik aktif.
+const SOAL_LAYAK = `q.is_active AND NOT q.is_domain0 AND q.level_soal BETWEEN 1 AND 3
+  AND q.approval_status = 'disetujui' AND q.hidden_reason IS NULL AND t.is_active`;
 
 const nf = (status, kode, pesan, details) => new HttpError(status, kode, pesan, details);
 const tidakAda = () => nf(404, 'TRYOUT_TIDAK_DITEMUKAN', 'Paket tryout tidak ditemukan');
@@ -23,8 +27,8 @@ const cekId = (v) => {
 
 async function bagianPaket(db, packageId) {
   const { rows } = await db.query(
-    `SELECT sc.id, sc.urutan, sc.subject_id, s.kode AS subtes_kode, s.nama AS subtes_nama,
-            sc.jumlah_soal, sc.durasi_menit,
+    `SELECT sc.id, sc.urutan, sc.subject_id, s.kode AS subtes_kode, COALESCE(sc.nama, s.nama) AS subtes_nama,
+            sc.nama, s.nama AS subtes_bank, sc.jumlah_soal, sc.durasi_menit,
             (SELECT count(*)::int FROM tryout_section_questions x WHERE x.section_id = sc.id) AS soal_tersusun
        FROM tryout_sections sc JOIN subjects s ON s.id = sc.subject_id
       WHERE sc.package_id = $1 ORDER BY sc.urutan`,
@@ -43,8 +47,7 @@ async function pilihan(pool) {
   const sub = await pool.query(
     `SELECT s.id, s.curriculum_group_id, s.kode, s.nama,
             (SELECT count(*)::int FROM questions q JOIN topics t ON t.id = q.topic_id
-              WHERE t.subject_id = s.id AND t.is_active AND q.is_active AND NOT q.is_domain0
-                AND q.level_soal BETWEEN 1 AND 3) AS soal_tersedia
+              WHERE t.subject_id = s.id AND ${SOAL_LAYAK}) AS soal_tersedia
        FROM subjects s WHERE s.is_active ORDER BY s.urutan, s.id`,
   );
   const prog = await pool.query('SELECT kode, nama FROM programs WHERE is_active ORDER BY urutan, nama');
@@ -94,9 +97,9 @@ async function simpanBagian(client, packageId, bagian) {
   await client.query('DELETE FROM tryout_sections WHERE package_id = $1', [packageId]);
   for (const b of bagian) {
     await client.query(
-      `INSERT INTO tryout_sections (package_id, urutan, subject_id, jumlah_soal, durasi_menit)
-       VALUES ($1, $2, $3, $4, $5)`,
-      [packageId, b.urutan, b.subject_id, b.jumlah_soal, b.durasi_menit],
+      `INSERT INTO tryout_sections (package_id, urutan, subject_id, nama, jumlah_soal, durasi_menit)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [packageId, b.urutan, b.subject_id, b.nama, b.jumlah_soal, b.durasi_menit],
     );
   }
 }
@@ -134,7 +137,11 @@ async function kunciPaket(client, id) {
   return rows[0];
 }
 
-/** PUT /api/admin/tryout/:id — hanya paket berstatus draf (bagian diganti, soal tersusun dihapus). */
+/**
+ * PUT /api/admin/tryout/:id — hanya paket berstatus draf. Bila urutan, subtes, dan jumlah soal tiap bagian
+ * tidak berubah, soal yang sudah tersusun dipertahankan (hanya nama bagian dan durasi yang diperbarui).
+ * Bila susunannya berubah, bagian dibuat ulang dan soal perlu disusun lagi.
+ */
 function ubahPaket(pool, id, body) {
   cekId(id);
   const p = parsePaket(body);
@@ -150,12 +157,25 @@ function ubahPaket(pool, id, body) {
         WHERE id = $1`,
       [id, p.curriculum_group_id, p.nama, p.deskripsi, p.program_kode, p.is_gratis],
     );
+    const lama = await bagianPaket(client, id);
+    if (samaStruktur(lama, p.bagian)) {
+      for (const b of p.bagian) {
+        await client.query(
+          'UPDATE tryout_sections SET nama = $3, durasi_menit = $4 WHERE package_id = $1 AND urutan = $2',
+          [id, b.urutan, b.nama, b.durasi_menit],
+        );
+      }
+      return { id: String(id), soal_dipertahankan: true };
+    }
     await simpanBagian(client, id, p.bagian);
-    return { id: String(id) };
+    return { id: String(id), soal_dipertahankan: false };
   });
 }
 
-/** POST /api/admin/tryout/:id/susun-soal — memilih soal tiap bagian (acak, tersebar antar topik). */
+/**
+ * POST /api/admin/tryout/:id/susun-soal — memilih soal tiap bagian secara acak dan tersebar antar topik.
+ * Soal yang berbagi wacana diambil utuh dan diletakkan berdampingan. Satu soal tidak dipakai di dua bagian.
+ */
 function susunSoal(pool, id) {
   cekId(id);
   return withTx(pool, async (client) => {
@@ -166,35 +186,36 @@ function susunSoal(pool, id) {
 
     const kurang = [];
     const pilihan = [];
+    const terpakai = new Set();
     for (const b of bagian) {
       const { rows } = await client.query(
-        `SELECT question_id FROM (
-           SELECT q.id AS question_id,
-                  row_number() OVER (PARTITION BY q.topic_id ORDER BY random()) AS rn_topik
-             FROM questions q JOIN topics t ON t.id = q.topic_id
-            WHERE q.is_active AND NOT q.is_domain0 AND q.level_soal BETWEEN 1 AND 3
-              AND t.is_active AND t.subject_id = $1
-         ) a
-         ORDER BY rn_topik, random() LIMIT $2`,
-        [b.subject_id, b.jumlah_soal],
+        `SELECT q.id, q.topic_id, md5(left(q.soal_teks, 150)) AS wacana
+           FROM questions q JOIN topics t ON t.id = q.topic_id
+          WHERE ${SOAL_LAYAK} AND t.subject_id = $1
+            AND NOT EXISTS (SELECT 1 FROM question_reports r WHERE r.question_id = q.id AND r.status IN ('baru', 'ditinjau'))`,
+        [b.subject_id],
       );
-      if (rows.length < b.jumlah_soal) {
-        kurang.push({ bagian: b.urutan, subtes: b.subtes_nama, diminta: b.jumlah_soal, tersedia: rows.length });
+      // wacana yang sebagian soalnya sudah dipakai bagian lain tidak diambil lagi supaya tidak terpotong
+      const wacanaTerpakai = new Set(rows.filter((r) => terpakai.has(String(r.id))).map((r) => r.wacana));
+      const kandidat = rows.filter((r) => !wacanaTerpakai.has(r.wacana));
+      const ids = pilihPerWacana(kandidat, b.jumlah_soal);
+      if (!ids) {
+        kurang.push({ bagian: b.urutan, subtes: b.subtes_nama, diminta: b.jumlah_soal, tersedia: kandidat.length });
+        continue;
       }
-      pilihan.push({ b, ids: rows.map((r) => r.question_id) });
+      ids.forEach((x) => terpakai.add(x));
+      pilihan.push({ b, ids });
     }
     if (kurang.length) {
-      throw nf(422, 'SOAL_KURANG', 'Soal di bank belum cukup untuk beberapa bagian', kurang);
+      throw nf(422, 'SOAL_KURANG', 'Soal di bank belum cukup (atau wacananya tidak pas) untuk beberapa bagian', kurang);
     }
 
     for (const { b, ids } of pilihan) {
       await client.query('DELETE FROM tryout_section_questions WHERE section_id = $1', [b.id]);
-      // urutan acak supaya soal satu topik tidak berkelompok
-      const acak = [...ids].sort(() => Math.random() - 0.5);
-      for (let i = 0; i < acak.length; i += 1) {
+      for (let i = 0; i < ids.length; i += 1) {
         await client.query(
           'INSERT INTO tryout_section_questions (section_id, question_id, urutan) VALUES ($1, $2, $3)',
-          [b.id, acak[i], i + 1],
+          [b.id, ids[i], i + 1],
         );
       }
     }
@@ -267,7 +288,7 @@ async function daftarPaketSiswa(pool, studentId, role) {
   const ids = rows.map((r) => r.id);
 
   const bag = await pool.query(
-    `SELECT sc.package_id, sc.urutan, s.nama AS subtes_nama, sc.jumlah_soal, sc.durasi_menit
+    `SELECT sc.package_id, sc.urutan, COALESCE(sc.nama, s.nama) AS subtes_nama, sc.jumlah_soal, sc.durasi_menit
        FROM tryout_sections sc JOIN subjects s ON s.id = sc.subject_id
       WHERE sc.package_id = ANY($1::bigint[]) ORDER BY sc.package_id, sc.urutan`,
     [ids],
@@ -391,7 +412,7 @@ async function keadaanSesi(client, sesi) {
   if (sesi.status === 'selesai') return { session_id: sesi.id, status: 'selesai' };
   const paket = await client.query('SELECT id, nama FROM tryout_packages WHERE id = $1', [sesi.package_id]);
   const bagianRows = await client.query(
-    `SELECT sc.id, sc.urutan, s.nama AS subtes_nama, sc.jumlah_soal, sc.durasi_menit
+    `SELECT sc.id, sc.urutan, COALESCE(sc.nama, s.nama) AS subtes_nama, sc.jumlah_soal, sc.durasi_menit
        FROM tryout_sections sc JOIN subjects s ON s.id = sc.subject_id
       WHERE sc.package_id = $1 ORDER BY sc.urutan`,
     [sesi.package_id],
@@ -544,7 +565,7 @@ function hasilSesi(pool, studentId, sessionId) {
 
     const paket = await client.query('SELECT id, nama FROM tryout_packages WHERE id = $1', [sesi.package_id]);
     const { rows } = await client.query(
-      `SELECT sc.urutan AS bagian, s.nama AS subtes_nama, sq.urutan, q.id AS question_id, q.tipe_soal, q.soal_teks,
+      `SELECT sc.urutan AS bagian, COALESCE(sc.nama, s.nama) AS subtes_nama, sq.urutan, q.id AS question_id, q.tipe_soal, q.soal_teks,
               q.soal_gambar_url, q.opsi_jawaban, q.kunci_jawaban, q.pembahasan, q.pembahasan_gambar_url,
               a.jawaban, COALESCE(a.ragu, false) AS ragu
          FROM tryout_sections sc

@@ -2,7 +2,9 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parsePaket, sinkronBagian, sisaDetik, ringkasNilai, bolehMengerjakan } = require('../src/services/tryoutPaketLogic');
+const {
+  parsePaket, sinkronBagian, sisaDetik, ringkasNilai, bolehMengerjakan, samaStruktur, pilihPerWacana,
+} = require('../src/services/tryoutPaketLogic');
 
 const ok = (o = {}) => ({
   nama: ' Tryout SNBT 1 ', curriculum_group_id: '10',
@@ -17,7 +19,7 @@ test('parsePaket: bentuk bersih, bagian diberi urutan, angka dari teks diterima'
   assert.equal(p.curriculum_group_id, 10);
   assert.equal(p.program_kode, 'tryout');
   assert.equal(p.is_gratis, false);
-  assert.deepEqual(p.bagian[0], { urutan: 1, subject_id: 1, jumlah_soal: 20, durasi_menit: 30 });
+  assert.deepEqual(p.bagian[0], { urutan: 1, subject_id: 1, nama: null, jumlah_soal: 20, durasi_menit: 30 });
   assert.equal(p.bagian[1].urutan, 2);
 });
 
@@ -31,7 +33,8 @@ test('parsePaket: validasi nama, tes, bagian, subtes ganda, jumlah, durasi', () 
   galat(ok({ curriculum_group_id: null }), /jenis tes/);
   galat(ok({ bagian: [] }), /minimal satu bagian/);
   galat(ok({ bagian: Array.from({ length: 13 }, (_, i) => ({ subject_id: i + 1, jumlah_soal: 5, durasi_menit: 5 })) }), /Maksimal/);
-  galat(ok({ bagian: [{ subject_id: 1, jumlah_soal: 5, durasi_menit: 5 }, { subject_id: 1, jumlah_soal: 5, durasi_menit: 5 }] }), /sama sudah dipakai/);
+  galat(ok({ bagian: [{ subject_id: 1, jumlah_soal: 5, durasi_menit: 5 }, { subject_id: 1, jumlah_soal: 5, durasi_menit: 5 }] }), /nama bagian yang berbeda/);
+  galat(ok({ bagian: [{ subject_id: 1, nama: 'x'.repeat(81), jumlah_soal: 5, durasi_menit: 5 }] }), /maksimal 80/);
   galat(ok({ bagian: [{ subject_id: 1, jumlah_soal: 0, durasi_menit: 5 }] }), /jumlah soal/);
   galat(ok({ bagian: [{ subject_id: 1, jumlah_soal: 5, durasi_menit: 241 }] }), /durasi/);
   galat(ok({ bagian: [{ subject_id: 'x', jumlah_soal: 5, durasi_menit: 5 }] }), /pilih subtes/);
@@ -95,4 +98,56 @@ test('bolehMengerjakan: gratis, admin, atau akses aktif', () => {
   assert.equal(bolehMengerjakan({ aksesAktif: true }), true);
   assert.equal(bolehMengerjakan({}), false);
   assert.equal(bolehMengerjakan({ isGratis: 'true' }), false);
+});
+
+test('parsePaket: subtes sama boleh di dua bagian bila namanya beda (PPU dan PBM dari KL)', () => {
+  const p = parsePaket(ok({ bagian: [
+    { subject_id: 28, nama: ' Pengetahuan dan Pemahaman Umum ', jumlah_soal: 20, durasi_menit: 15 },
+    { subject_id: 28, nama: 'Pemahaman Bacaan dan Menulis', jumlah_soal: 20, durasi_menit: 25 },
+  ] }));
+  assert.equal(p.bagian[0].nama, 'Pengetahuan dan Pemahaman Umum');
+  assert.equal(p.bagian[1].subject_id, 28);
+  galat(ok({ bagian: [
+    { subject_id: 28, nama: 'PPU', jumlah_soal: 5, durasi_menit: 5 },
+    { subject_id: 28, nama: 'ppu', jumlah_soal: 5, durasi_menit: 5 },
+  ] }), /nama bagian yang berbeda/);
+});
+
+test('samaStruktur: hanya nama dan durasi berubah = sama; jumlah atau subtes berubah = beda', () => {
+  const lama = [{ urutan: 1, subject_id: '12', jumlah_soal: 30 }, { urutan: 2, subject_id: '28', jumlah_soal: 20 }];
+  assert.equal(samaStruktur(lama, [{ urutan: 1, subject_id: 12, jumlah_soal: 30, durasi_menit: 99 }, { urutan: 2, subject_id: 28, jumlah_soal: 20 }]), true);
+  assert.equal(samaStruktur(lama, [{ urutan: 1, subject_id: 12, jumlah_soal: 25 }, { urutan: 2, subject_id: 28, jumlah_soal: 20 }]), false);
+  assert.equal(samaStruktur(lama, [{ urutan: 1, subject_id: 28, jumlah_soal: 30 }, { urutan: 2, subject_id: 12, jumlah_soal: 20 }]), false);
+  assert.equal(samaStruktur(lama, lama.slice(0, 1)), false);
+});
+
+test('pilihPerWacana: wacana diambil utuh, berdampingan, dan jumlahnya pas', () => {
+  const kandidat = [];
+  let id = 1;
+  for (let w = 0; w < 8; w += 1) {
+    const ukuran = [3, 4, 5, 7][w % 4];
+    for (let k = 0; k < ukuran; k += 1) kandidat.push({ id: id++, topic_id: w % 3, wacana: `w${w}` });
+  }
+  const wacanaDari = new Map(kandidat.map((k) => [String(k.id), k.wacana]));
+  for (let ulang = 0; ulang < 50; ulang += 1) {
+    const ids = pilihPerWacana(kandidat, 20);
+    assert.ok(ids, 'harus menemukan susunan 20 soal');
+    assert.equal(ids.length, 20);
+    assert.equal(new Set(ids).size, 20);
+    // tiap wacana yang dipakai muncul utuh dan tidak terpisah
+    const urutWacana = ids.map((x) => wacanaDari.get(x));
+    const blok = urutWacana.filter((w, i) => i === 0 || urutWacana[i - 1] !== w);
+    assert.equal(new Set(blok).size, blok.length);
+    for (const w of new Set(urutWacana)) {
+      assert.equal(urutWacana.filter((x) => x === w).length, kandidat.filter((k) => k.wacana === w).length);
+    }
+  }
+});
+
+test('pilihPerWacana: soal tunggal tetap bisa; null bila tidak mungkin pas', () => {
+  const tunggal = Array.from({ length: 30 }, (_, i) => ({ id: i + 1, topic_id: i % 3, wacana: `s${i}` }));
+  assert.equal(pilihPerWacana(tunggal, 10).length, 10);
+  const besar = Array.from({ length: 10 }, (_, i) => ({ id: i + 1, topic_id: 1, wacana: i < 5 ? 'a' : 'b' }));
+  assert.equal(pilihPerWacana(besar, 7), null);
+  assert.equal(pilihPerWacana(tunggal, 31), null);
 });

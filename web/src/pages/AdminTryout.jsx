@@ -29,7 +29,7 @@ function FormPaket({ pilihan, awal, onSimpan, onBatal }) {
     curriculum_group_id: tesAwal,
     program_kode: awal?.program_kode || 'tryout',
     is_gratis: awal?.is_gratis || false,
-    bagian: awal ? awal.bagian.map((b) => ({ subject_id: b.subject_id, jumlah_soal: b.jumlah_soal, durasi_menit: b.durasi_menit })) : [],
+    bagian: awal ? awal.bagian.map((b) => ({ subject_id: b.subject_id, nama: b.nama || '', jumlah_soal: b.jumlah_soal, durasi_menit: b.durasi_menit })) : [],
   });
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState('');
@@ -37,10 +37,11 @@ function FormPaket({ pilihan, awal, onSimpan, onBatal }) {
   const subtes = tes ? tes.subtes : [];
   const ubah = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const ubahBagian = (i, k, v) => setF({ ...f, bagian: f.bagian.map((b, j) => (j === i ? { ...b, [k]: v } : b)) });
+  // Satu subtes boleh dipakai di beberapa bagian (mis. PPU dan PBM dari Kemampuan Linguistik), asal namanya beda.
   const tambah = () => {
     const dipakai = new Set(f.bagian.map((b) => b.subject_id));
-    const s = subtes.find((x) => !dipakai.has(x.id));
-    if (s) setF({ ...f, bagian: [...f.bagian, { subject_id: s.id, jumlah_soal: 10, durasi_menit: 15 }] });
+    const s = subtes.find((x) => !dipakai.has(x.id)) || subtes[0];
+    if (s) setF({ ...f, bagian: [...f.bagian, { subject_id: s.id, nama: '', jumlah_soal: 10, durasi_menit: 15 }] });
   };
   const geser = (i, d) => {
     const j = i + d;
@@ -79,17 +80,23 @@ function FormPaket({ pilihan, awal, onSimpan, onBatal }) {
         <div className="mt-2 space-y-2">
           {f.bagian.map((b, i) => {
             const s = subtes.find((x) => x.id === b.subject_id);
-            const dipakai = new Set(f.bagian.filter((_, j) => j !== i).map((x) => x.subject_id));
+            const ganda = f.bagian.some((x, j) => j !== i && x.subject_id === b.subject_id);
             return (
               <div key={i} className="rounded-xl border border-line bg-bg p-3">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold text-redup">{i + 1}</span>
                   <select value={b.subject_id} onChange={(e) => ubahBagian(i, 'subject_id', e.target.value)} className={input}>
-                    {subtes.filter((x) => !dipakai.has(x.id)).map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}
+                    {subtes.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}
                   </select>
                   <button type="button" onClick={() => geser(i, -1)} className="px-1 text-redup" aria-label="Naik">↑</button>
                   <button type="button" onClick={() => geser(i, 1)} className="px-1 text-redup" aria-label="Turun">↓</button>
                   <button type="button" onClick={() => setF({ ...f, bagian: f.bagian.filter((_, j) => j !== i) })} className="px-1 text-bahaya" aria-label="Hapus">✕</button>
+                </div>
+                <div className="mt-2">
+                  <Label t={ganda ? 'Nama bagian (wajib beda, subtes ini dipakai lagi)' : 'Nama bagian untuk siswa (opsional)'}>
+                    <input value={b.nama} onChange={(e) => ubahBagian(i, 'nama', e.target.value)} maxLength={80} className={input}
+                      placeholder={s ? s.nama : 'Mis. Pengetahuan dan Pemahaman Umum'} />
+                  </Label>
                 </div>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   <Label t="Jumlah soal"><input type="number" min="1" value={b.jumlah_soal} onChange={(e) => ubahBagian(i, 'jumlah_soal', e.target.value)} className={input} /></Label>
@@ -103,7 +110,7 @@ function FormPaket({ pilihan, awal, onSimpan, onBatal }) {
             );
           })}
         </div>
-        <button type="button" onClick={tambah} disabled={f.bagian.length >= subtes.length}
+        <button type="button" onClick={tambah} disabled={!subtes.length || f.bagian.length >= 12}
           className="mt-2 rounded-xl border border-line px-3 py-2 text-sm font-semibold disabled:opacity-40">+ Tambah bagian</button>
         {f.bagian.length > 0 && <p className="mt-2 text-xs text-redup">Total {total.soal} soal, {total.menit} menit</p>}
       </div>
@@ -166,7 +173,7 @@ function Detail({ id, pilihan, onTutup, onUbah }) {
       <ul className="mt-3 space-y-1.5">
         {data.bagian.map((b) => (
           <li key={b.id} className="flex items-center justify-between rounded-xl bg-bg px-3 py-2 text-sm">
-            <span>{b.urutan}. {b.subtes_nama}</span>
+            <span>{b.urutan}. {b.subtes_nama}{b.nama && b.nama !== b.subtes_bank ? <span className="text-xs text-redup"> (bank {b.subtes_bank})</span> : null}</span>
             <span className="text-xs text-redup">
               {b.jumlah_soal} soal · {b.durasi_menit} mnt ·{' '}
               <span className={b.soal_tersusun === b.jumlah_soal ? 'text-lime' : 'text-emas'}>{b.soal_tersusun}/{b.jumlah_soal} tersusun</span>
@@ -179,7 +186,10 @@ function Detail({ id, pilihan, onTutup, onUbah }) {
         {draf && (
           <>
             <button onClick={() => setUbahForm(true)} className="rounded-xl border border-line px-3 py-2 text-sm font-semibold">Ubah</button>
-            <button disabled={!!sibuk} onClick={() => jalan('susun', () => api.adminTryoutSusun(id), 'Soal tersusun (acak). Tekan lagi untuk mengacak ulang.')}
+            <button disabled={!!sibuk} onClick={() => {
+              if (data.siap_terbit && !window.confirm('Ganti semua soal paket ini dengan pilihan acak baru? Susunan soal sekarang akan hilang.')) return;
+              jalan('susun', () => api.adminTryoutSusun(id), 'Soal tersusun (acak). Tekan lagi untuk mengacak ulang.');
+            }}
               className="rounded-xl border border-lime px-3 py-2 text-sm font-semibold text-lime disabled:opacity-40">
               {sibuk === 'susun' ? 'Menyusun…' : data.siap_terbit ? 'Susun ulang soal' : 'Susun soal'}
             </button>
@@ -196,6 +206,7 @@ function Detail({ id, pilihan, onTutup, onUbah }) {
         <button onClick={onTutup} className="rounded-xl border border-line px-3 py-2 text-sm font-semibold">Tutup</button>
       </div>
       {draf && !data.siap_terbit && <p className="mt-2 text-xs text-redup">Susun soal sampai semua bagian lengkap, baru bisa diterbitkan. Paket yang sudah terbit tidak bisa diubah.</p>}
+      {draf && data.siap_terbit && <p className="mt-2 text-xs text-redup">Mengubah nama, durasi, atau status gratis tidak mengubah soal. Susun ulang soal akan mengganti semua soal dengan pilihan acak baru.</p>}
     </div>
   );
 }
