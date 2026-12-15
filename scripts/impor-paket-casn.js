@@ -8,6 +8,11 @@
  *   ... --paket=TO-1 --nama="Tryout SKD 1" [--tulis]                       # plus buat paket dari baris berkolom Paket = TO-1
  *   --uji     : jumlah soal paket per subtes bebas (paket uji coba kecil); nilai ambang dikosongkan
  *   --gratis  : paket bisa dikerjakan tanpa akses program
+ *   --ke-drill: soal baru langsung aktif di drill. Tanpa ini, soal baru yang masuk paket disimpan tersembunyi
+ *               (tidak muncul di drill, tetap tampil di tryout) supaya soal tryout tidak bocor sebelum dipakai.
+ *
+ * Sheet paket tanpa kolom Paket (mis. "Tryout SKD CASN Zensan 01", tab Paket TO): dengan --paket, semua baris
+ * menjadi satu paket.
  *
  * Semua baris masuk bank CPNS (TWK, TIU, TKP; skor TKP per opsi ikut tersimpan) sehingga juga bisa dipakai
  * "Susun soal" di halaman admin. Dengan --paket, dibuat satu paket tryout berstatus DRAF (belum terlihat siswa):
@@ -21,13 +26,13 @@ const fs = require('node:fs');
 const pool = require('../src/db');
 const { parseCsv } = require('../src/services/imporSoal');
 const { validasiCasn, cocokkanTopik, rencanaPaket } = require('../src/services/imporPaketCasn');
-const { skorOpsiValid } = require('../src/services/tryoutPaketLogic');
 const { waktuSoal } = require('../src/config/waktu');
 
 const [, , berkas, ...flag] = process.argv;
 const tulis = flag.includes('--tulis');
 const uji = flag.includes('--uji');
 const gratis = flag.includes('--gratis');
+const keDrill = flag.includes('--ke-drill');
 const nama = (flag.find((f) => f.startsWith('--nama=')) || '').slice(7).trim();
 const kodePaket = (flag.find((f) => f.startsWith('--paket=')) || '').slice(8).trim();
 
@@ -76,7 +81,9 @@ async function main() {
   if (!soal.length) keluar(1, 'Tidak ada soal di berkas.');
   let rencana = null;
   if (kodePaket) {
-    const isi = soal.filter((s) => s.paket.toUpperCase() === kodePaket.toUpperCase());
+    const tanpaKolomPaket = soal.every((s) => !s.paket);
+    const isi = tanpaKolomPaket ? soal : soal.filter((s) => s.paket.toUpperCase() === kodePaket.toUpperCase());
+    if (tanpaKolomPaket) console.log(`Kolom Paket kosong: semua ${soal.length} baris menjadi paket ${kodePaket}.`);
     if (!isi.length) keluar(1, `Tidak ada baris dengan kolom Paket = ${kodePaket}`);
     rencana = rencanaPaket(isi, { uji });
     if (rencana.pesan) keluar(1, rencana.pesan);
@@ -84,7 +91,8 @@ async function main() {
 
   const c = await pool.connect();
   const masalah = [];
-  const stat = { baru: 0, dipakaiUlang: 0, skorDitambah: 0 };
+  const stat = { baru: 0, dipakaiUlang: 0, skorDitambah: 0, tersembunyi: 0, bergambar: 0 };
+  const sembunyikan = Boolean(rencana) && !keDrill;
   const perkiraan = [];
   try {
     await c.query('BEGIN');
@@ -112,17 +120,17 @@ async function main() {
       const m = cocokkanTopik(s, topik);
       if (m.pesan) { masalah.push({ baris: s.baris, id: s.id, pesan: m.pesan }); continue; }
       if (m.perkiraan) perkiraan.push(`${s.id}: ${s.subkomponen} / ${s.topik} -> ${m.topikNama} / ${m.subtopikNama}`);
+      // Soal yang sama = topik, teks soal, opsi, dan kunci sama. Teks pembuka yang sama dengan opsi berbeda
+      // (mis. "Kalimat yang paling efektif adalah ...") adalah soal lain dan dibuat baru.
       const ada = await c.query(
-        'SELECT id, skor_opsi, opsi_jawaban FROM questions WHERE topic_id = $1 AND soal_teks = $2 ORDER BY id LIMIT 1',
-        [m.topicId, s.teks],
+        `SELECT id, skor_opsi, opsi_jawaban FROM questions
+          WHERE topic_id = $1 AND soal_teks = $2 AND opsi_jawaban = $3::jsonb AND kunci_jawaban = $4::jsonb
+          ORDER BY id LIMIT 1`,
+        [m.topicId, s.teks, JSON.stringify(s.opsi), JSON.stringify(s.kunci)],
       );
       if (ada.rows.length) {
         const q = ada.rows[0];
         if (s.skorOpsi) {
-          if (!skorOpsiValid(s.skorOpsi, q.opsi_jawaban)) {
-            masalah.push({ baris: s.baris, id: s.id, pesan: `soal ini sudah ada di bank (id ${q.id}) dengan opsi berbeda; ubah teks soal atau samakan opsinya` });
-            continue;
-          }
           if (!q.skor_opsi) {
             await c.query('UPDATE questions SET skor_opsi = $2::jsonb, updated_at = now() WHERE id = $1', [q.id, JSON.stringify(s.skorOpsi)]);
             stat.skorDitambah += 1;
@@ -138,11 +146,14 @@ async function main() {
       const ins = await c.query(
         `INSERT INTO questions (topic_id, level_soal, soal_teks, opsi_jawaban, kunci_jawaban, skor_opsi,
                                 target_waktu_detik, poin_reward, poin_penalty, is_domain0, pembahasan,
-                                approval_status, is_active)
-         VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6::jsonb, $7, 10, 2, false, $8, 'disetujui', true) RETURNING id`,
+                                soal_gambar_url, approval_status, is_active, hidden_reason)
+         VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6::jsonb, $7, 10, 2, false, $8, $9, 'disetujui', $10, $11) RETURNING id`,
         [m.topicId, s.level, s.teks, JSON.stringify(s.opsi), JSON.stringify(s.kunci),
-          s.skorOpsi ? JSON.stringify(s.skorOpsi) : null, waktuSoal(s.subtes, s.level, m.topikNama), s.pembahasan || null],
+          s.skorOpsi ? JSON.stringify(s.skorOpsi) : null, waktuSoal(s.subtes, s.level, m.topikNama), s.pembahasan || null,
+          s.gambarUrl, !sembunyikan, sembunyikan ? 'admin' : null],
       );
+      if (sembunyikan) stat.tersembunyi += 1;
+      if (s.gambarUrl) stat.bergambar += 1;
       await c.query('INSERT INTO question_subtopics (question_id, subtopic_id) VALUES ($1, $2)', [ins.rows[0].id, m.subtopicId]);
       idSoal.set(s.id, ins.rows[0].id);
       stat.baru += 1;
@@ -174,6 +185,8 @@ async function main() {
     console.log(`  soal baru masuk bank     : ${stat.baru}`);
     console.log(`  soal lama dipakai ulang  : ${stat.dipakaiUlang}`);
     if (stat.skorDitambah) console.log(`  skor TKP ditambahkan ke soal lama: ${stat.skorDitambah}`);
+    if (stat.tersembunyi) console.log(`  disembunyikan dari drill   : ${stat.tersembunyi} (tetap tampil di tryout; --ke-drill untuk langsung aktif)`);
+    if (stat.bergambar) console.log(`  soal bergambar           : ${stat.bergambar} (pastikan gambarnya sudah diunggah sebelum paket diterbitkan)`);
     ['TWK', 'TIU', 'TKP'].forEach((k) => console.log(`  ${k}: ${soal.filter((s) => s.subtes === k).length} baris`));
     if (perkiraan.length) {
       console.log(`\nTopik/subtopik diperkirakan untuk ${perkiraan.length} soal (isi kolom Topik Zensan/Subtopik Zensan bila keliru):`);

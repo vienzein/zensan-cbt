@@ -10,6 +10,10 @@
  *   Pembahasan. Opsional: Paket (mis. "TO-1": baris yang masuk paket tryout itu), Topik Zensan, Subtopik Zensan
  *   (nama persis di aplikasi bila Subkomponen/Topik sheet tidak cocok otomatis).
  *   Kolom lain (Cek Skor TKP, Sumber/Referensi) dibaca tetapi tidak disimpan.
+ *
+ * Tata letak kedua (sheet paket "Tryout SKD CASN Zensan"): No, Subtes, Modul, Topik, Subtopik, Level (1-4), Soal,
+ *   Opsi A-E, Kunci, Skor A-E, Gambar soal, Pembahasan, URL gambar. Di sini Topik dan Subtopik sudah memakai nama
+ *   topik/subtopik aplikasi, jadi dicocokkan persis. "URL gambar" menjadi gambar soal (alamat https).
  */
 
 const HURUF = ['A', 'B', 'C', 'D', 'E'];
@@ -50,8 +54,30 @@ const KOLOM_WAJIB = ['id', 'subtes', 'subkomponen', 'topik', 'tingkat kesulitan'
  * Periksa semua baris. Baris yang seluruhnya kosong dilewati.
  * @returns {{soal:object[], galat:{baris:number, id:string, pesan:string}[]}}
  */
+// Nama kolom lain yang berarti sama (tata letak sheet paket).
+const ALIAS_KOLOM = { no: 'id', level: 'tingkat kesulitan', 'url gambar': 'gambar url' };
+
+/** Samakan tata letak sheet paket (No, Level, Topik + Subtopik nama aplikasi) dengan tata letak Bank Soal. */
+function samakanTataLetak({ kolom, baris }) {
+  const alias = (k) => ALIAS_KOLOM[k] || k;
+  const k2 = kolom.map(alias);
+  const pakaiSubtopik = k2.includes('subtopik') && !k2.includes('subkomponen');
+  const b2 = baris.map((r) => {
+    const o = {};
+    Object.entries(r).forEach(([k, v]) => { o[alias(k)] = v; });
+    if (pakaiSubtopik) {
+      // Topik/Subtopik di sheet paket sudah nama aplikasi: cocokkan persis.
+      o.subkomponen = o.topik;
+      if (!(o['topik zensan'] || '').trim()) o['topik zensan'] = o.topik;
+      if (!(o['subtopik zensan'] || '').trim()) o['subtopik zensan'] = o.subtopik;
+    }
+    return o;
+  });
+  return { kolom: pakaiSubtopik ? [...k2, 'subkomponen'] : k2, baris: b2 };
+}
+
 function validasiCasn(terbaca) {
-  const { kolom, baris } = normalBaris(terbaca);
+  const { kolom, baris } = samakanTataLetak(normalBaris(terbaca));
   const kurang = KOLOM_WAJIB.filter((k) => !kolom.includes(k));
   if (kurang.length) {
     return { soal: [], galat: [{ baris: 1, id: '', pesan: `kolom belum ada: ${kurang.join(', ')}` }] };
@@ -71,8 +97,9 @@ function validasiCasn(terbaca) {
 
     const subtes = r.subtes.trim().toUpperCase();
     if (!SUBTES.includes(subtes)) salah(`Subtes "${r.subtes}" harus TWK, TIU, atau TKP`);
-    const level = LEVEL[r['tingkat kesulitan'].trim().toLowerCase()];
-    if (!level) salah(`Tingkat Kesulitan "${r['tingkat kesulitan']}" harus Mudah, Sedang, atau Sulit`);
+    const tk = r['tingkat kesulitan'].trim().toLowerCase();
+    const level = LEVEL[tk] || (/^[1-4]$/.test(tk) ? Number(tk) : null);
+    if (!level) salah(`Tingkat Kesulitan "${r['tingkat kesulitan']}" harus Mudah, Sedang, Sulit, atau angka 1 sampai 4`);
     const teks = r.soal.trim();
     if (!teks) salah('Soal kosong');
     if (!r.subkomponen.trim() && !(r['topik zensan'] || '').trim()) salah('Subkomponen kosong');
@@ -101,6 +128,10 @@ function validasiCasn(terbaca) {
       if (adaSkor) salah(`${subtes}: kolom Skor A-E hanya untuk TKP, kosongkan`);
     }
 
+    const gambarUrl = (r['gambar url'] || '').trim();
+    if (gambarUrl && !/^https:\/\/[^\s]+$/.test(gambarUrl)) salah(`URL gambar "${gambarUrl}" harus alamat https`);
+    if ((r['gambar soal'] || '').trim() && !gambarUrl) salah(`Gambar soal ${r['gambar soal'].trim()} belum punya URL gambar`);
+
     if (galat.length === n0) {
       soal.push({
         baris: r._nomor,
@@ -116,6 +147,7 @@ function validasiCasn(terbaca) {
         kunci,
         skorOpsi,
         pembahasan: r.pembahasan.trim(),
+        gambarUrl: gambarUrl || null,
         paket: (r.paket || '').trim(),
       });
     }

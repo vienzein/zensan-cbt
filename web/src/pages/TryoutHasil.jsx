@@ -30,7 +30,12 @@ function Tinjau({ t }) {
       {buka && (
         <div className="mt-3">
           <TeksSoal teks={t.soal_teks} />
-          {t.soal_gambar_url && <img src={t.soal_gambar_url} alt="" className="mt-3 max-h-64 w-full rounded-xl object-contain" />}
+          {t.soal_gambar_url && (
+            // Gambar figural memuat soal dan kelima pilihan: tampil cukup besar, ketuk untuk ukuran penuh.
+            <a href={t.soal_gambar_url} target="_blank" rel="noreferrer" title="Buka gambar ukuran penuh">
+              <img src={t.soal_gambar_url} alt="Gambar soal" className="mt-3 max-h-[28rem] w-full rounded-xl object-contain" />
+            </a>
+          )}
           {opsi.length > 0 && (
             <ul className="mt-3 space-y-1.5 text-sm">
               {opsi.map((o) => {

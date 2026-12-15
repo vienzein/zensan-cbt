@@ -147,7 +147,12 @@ export default function TryoutKerjakan({ awal, onSelesai, onKeluar }) {
         <div className="rounded-[20px] border border-line bg-card p-[19px]">
           <p className="mb-2 text-xs font-semibold text-redup">Soal {nomor} dari {petaSoal.length}{kompleks ? ' · pilih semua yang benar' : ''}</p>
           <TeksSoal teks={q.soal_teks} className="text-[19px] leading-[1.5] font-bold" />
-          {q.soal_gambar_url && <img src={q.soal_gambar_url} alt="" className="mt-4 max-h-64 w-full rounded-2xl object-contain" />}
+          {q.soal_gambar_url && (
+            // Gambar figural memuat soal dan kelima pilihan: tampil cukup besar, ketuk untuk ukuran penuh.
+            <a href={q.soal_gambar_url} target="_blank" rel="noreferrer" title="Buka gambar ukuran penuh">
+              <img src={q.soal_gambar_url} alt="Gambar soal" className="mt-4 max-h-[28rem] w-full rounded-2xl object-contain" />
+            </a>
+          )}
           <div className="mt-5 space-y-[11px]" role="group" aria-label="Pilihan jawaban">
             {opsi.length > 0 ? (
               opsi.map((o) => {

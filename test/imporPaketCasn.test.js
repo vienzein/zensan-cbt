@@ -103,3 +103,20 @@ test('rencanaPaket: komposisi kurang ditolak kecuali --uji', () => {
   assert.ok(r.bagian.every((b) => b.nilai_ambang === null));
   assert.equal(r.bagian.reduce((n, b) => n + b.durasi_menit, 0), 100);
 });
+
+test('validasiCasn: tata letak sheet paket (No, Level angka, Topik/Subtopik nama aplikasi, URL gambar)', () => {
+  const kepala = 'No,Subtes,Modul,Topik,Subtopik,Level,Soal,Opsi A,Opsi B,Opsi C,Opsi D,Opsi E,Kunci,'
+    + 'Skor A,Skor B,Skor C,Skor D,Skor E,Gambar soal,Pembahasan,URL gambar (setelah diunggah)';
+  const r = validasiCasn(parseCsv([
+    kepala,
+    '56,TIU,U5,Serial,Perubahan posisi,4,Gambar berikutnya adalah ...,Gambar A,Gambar B,Gambar C,Gambar D,Gambar E,C,,,,,,F01.png,Karena.,https://contoh.supabase.co/storage/v1/object/public/soal/ab12.png',
+    '57,TIU,U5,Serial,Perubahan unsur,2,Soal?,a,b,c,d,e,A,,,,,,F02.png,Karena.,',
+  ].join('\n')));
+  assert.equal(r.soal.length, 1);
+  const s = r.soal[0];
+  assert.deepEqual([s.id, s.level, s.topikZensan, s.subtopikZensan, s.gambarUrl],
+    ['56', 4, 'Serial', 'Perubahan posisi', 'https://contoh.supabase.co/storage/v1/object/public/soal/ab12.png']);
+  assert.match(r.galat[0].pesan, /Gambar soal F02.png belum punya URL gambar/);
+  const t = cocokkanTopik(s, [{ id: 9, subtes: 'TIU', nama: 'Serial', sub: [{ id: 91, nama: 'Perubahan unsur' }, { id: 92, nama: 'Perubahan posisi' }] }]);
+  assert.deepEqual([t.topicId, t.subtopicId, t.perkiraan], [9, 92, false]);
+});
