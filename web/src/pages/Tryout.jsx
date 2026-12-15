@@ -21,18 +21,28 @@ function KartuPaket({ p, onMulai, onHasil, sibuk }) {
       </div>
       <h3 className="mt-2 text-lg font-extrabold leading-tight">{p.nama}</h3>
       {p.deskripsi && <p className="mt-1 text-sm text-redup">{p.deskripsi}</p>}
-      <p className="mt-2 text-sm text-redup">{p.total_soal} soal · {p.total_menit} menit · {p.bagian.length} bagian</p>
+      <p className="mt-2 text-sm text-redup">
+        {p.total_soal} soal · {p.total_menit} menit · {p.bagian.length} bagian
+        {p.mode_waktu === 'gabungan' ? ' · satu timer, bebas pindah bagian' : ''}
+      </p>
       <ul className="mt-3 space-y-1 text-sm">
         {p.bagian.map((b) => (
           <li key={b.urutan} className="flex justify-between">
             <span>{b.urutan}. {b.subtes}</span>
-            <span className="text-redup">{b.jumlah_soal} soal · {b.durasi_menit} mnt</span>
+            <span className="text-redup">{b.jumlah_soal} soal{p.mode_waktu === 'gabungan' ? '' : ` · ${b.durasi_menit} mnt`}</span>
           </li>
         ))}
       </ul>
       {selesai && (
         <p className="mt-3 rounded-xl bg-card-2 px-3 py-2 text-sm">
-          Nilai kamu: <b>{p.sesi.benar} benar</b>, {p.sesi.salah} salah, {p.sesi.kosong} kosong
+          {p.sesi.skor !== null && p.sesi.skor !== undefined ? (
+            <>
+              Nilai kamu: <b>{p.sesi.skor}</b>
+              {p.sesi.lulus === true ? ' · memenuhi nilai ambang' : p.sesi.lulus === false ? ' · belum memenuhi nilai ambang' : ''}
+            </>
+          ) : (
+            <>Nilai kamu: <b>{p.sesi.benar} benar</b>, {p.sesi.salah} salah, {p.sesi.kosong} kosong</>
+          )}
         </p>
       )}
       <div className="mt-4 flex gap-2">
