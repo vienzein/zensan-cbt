@@ -29,7 +29,13 @@ function FormPaket({ pilihan, awal, onSimpan, onBatal }) {
     curriculum_group_id: tesAwal,
     program_kode: awal?.program_kode || 'tryout',
     is_gratis: awal?.is_gratis || false,
-    bagian: awal ? awal.bagian.map((b) => ({ subject_id: b.subject_id, nama: b.nama || '', jumlah_soal: b.jumlah_soal, durasi_menit: b.durasi_menit })) : [],
+    mode_waktu: awal?.mode_waktu || 'per_bagian',
+    bagian: awal
+      ? awal.bagian.map((b) => ({
+        subject_id: b.subject_id, nama: b.nama || '', jumlah_soal: b.jumlah_soal, durasi_menit: b.durasi_menit,
+        penilaian: b.penilaian || 'benar', nilai_ambang: b.nilai_ambang ?? '',
+      }))
+      : [],
   });
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState('');
@@ -41,8 +47,26 @@ function FormPaket({ pilihan, awal, onSimpan, onBatal }) {
   const tambah = () => {
     const dipakai = new Set(f.bagian.map((b) => b.subject_id));
     const s = subtes.find((x) => !dipakai.has(x.id)) || subtes[0];
-    if (s) setF({ ...f, bagian: [...f.bagian, { subject_id: s.id, nama: '', jumlah_soal: 10, durasi_menit: 15 }] });
+    if (s) setF({ ...f, bagian: [...f.bagian, { subject_id: s.id, nama: '', jumlah_soal: 10, durasi_menit: 15, penilaian: 'benar', nilai_ambang: '' }] });
   };
+  // Isi cepat format SKD CASN (KepmenPANRB 674/2026): TWK 30, TIU 35, TKP 45 soal, 100 menit satu timer, ambang 65/80/166.
+  const isiSkd = () => {
+    const cari = (kode) => subtes.find((x) => x.kode === kode);
+    const twk = cari('TWK');
+    const tiu = cari('TIU');
+    const tkp = cari('TKP');
+    if (!twk || !tiu || !tkp) return;
+    setF({
+      ...f,
+      mode_waktu: 'gabungan',
+      bagian: [
+        { subject_id: twk.id, nama: '', jumlah_soal: 30, durasi_menit: 30, penilaian: 'poin', nilai_ambang: 65 },
+        { subject_id: tiu.id, nama: '', jumlah_soal: 35, durasi_menit: 35, penilaian: 'poin', nilai_ambang: 80 },
+        { subject_id: tkp.id, nama: '', jumlah_soal: 45, durasi_menit: 35, penilaian: 'skor_opsi', nilai_ambang: 166 },
+      ],
+    });
+  };
+  const bisaSkd = ['TWK', 'TIU', 'TKP'].every((k) => subtes.some((x) => x.kode === k));
   const geser = (i, d) => {
     const j = i + d;
     if (j < 0 || j >= f.bagian.length) return;
@@ -75,6 +99,17 @@ function FormPaket({ pilihan, awal, onSimpan, onBatal }) {
           {pilihan.tes.map((t) => <option key={t.id} value={t.id}>{t.nama}</option>)}
         </select>
       </Label>
+      <Label t="Timer">
+        <select value={f.mode_waktu} onChange={ubah('mode_waktu')} className={input}>
+          <option value="per_bagian">Per bagian: tiap bagian punya waktu sendiri, tidak bisa kembali (SNBT)</option>
+          <option value="gabungan">Satu timer untuk semua bagian, bebas pindah bagian (SKD CASN)</option>
+        </select>
+      </Label>
+      {bisaSkd && (
+        <button type="button" onClick={isiSkd} className="rounded-xl border border-line px-3 py-2 text-sm font-semibold">
+          Isi format SKD CASN (TWK 30, TIU 35, TKP 45, 100 menit, ambang 65/80/166)
+        </button>
+      )}
       <div>
         <p className="text-xs font-semibold text-redup">Bagian (urutan dikerjakan dari atas ke bawah)</p>
         <div className="mt-2 space-y-2">
@@ -100,19 +135,39 @@ function FormPaket({ pilihan, awal, onSimpan, onBatal }) {
                 </div>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   <Label t="Jumlah soal"><input type="number" min="1" value={b.jumlah_soal} onChange={(e) => ubahBagian(i, 'jumlah_soal', e.target.value)} className={input} /></Label>
-                  <Label t="Durasi (menit)"><input type="number" min="1" value={b.durasi_menit} onChange={(e) => ubahBagian(i, 'durasi_menit', e.target.value)} className={input} /></Label>
+                  <Label t={f.mode_waktu === 'gabungan' ? 'Alokasi menit (dijumlah jadi satu timer)' : 'Durasi (menit)'}><input type="number" min="1" value={b.durasi_menit} onChange={(e) => ubahBagian(i, 'durasi_menit', e.target.value)} className={input} /></Label>
                 </div>
-                {s && Number(b.jumlah_soal) > s.soal_tersedia && (
-                  <p className="mt-1 text-xs text-bahaya">Bank soal subtes ini baru {s.soal_tersedia}. Tambah soal dulu sebelum menyusun.</p>
-                )}
-                {s && Number(b.jumlah_soal) <= s.soal_tersedia && <p className="mt-1 text-xs text-redup">Tersedia {s.soal_tersedia} soal (Level 1–3)</p>}
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <Label t="Penilaian">
+                    <select value={b.penilaian} onChange={(e) => setF({
+                      ...f,
+                      bagian: f.bagian.map((x, j) => (j === i ? { ...x, penilaian: e.target.value, nilai_ambang: e.target.value === 'benar' ? '' : x.nilai_ambang } : x)),
+                    })} className={input}>
+                      <option value="benar">Jumlah benar</option>
+                      <option value="poin">5 poin per benar (TWK, TIU)</option>
+                      <option value="skor_opsi">Skor 1–5 per opsi (TKP)</option>
+                    </select>
+                  </Label>
+                  <Label t="Nilai ambang (opsional)">
+                    <input type="number" min="0" value={b.nilai_ambang} disabled={b.penilaian === 'benar'}
+                      onChange={(e) => ubahBagian(i, 'nilai_ambang', e.target.value)} className={`${input} disabled:opacity-40`} />
+                  </Label>
+                </div>
+                {(() => {
+                  if (!s) return null;
+                  const tersedia = b.penilaian === 'skor_opsi' ? s.soal_berskor : s.soal_tersedia;
+                  const jenis = b.penilaian === 'skor_opsi' ? 'soal yang sudah punya skor per opsi' : 'soal (Level 1–3)';
+                  return Number(b.jumlah_soal) > tersedia
+                    ? <p className="mt-1 text-xs text-bahaya">Bank baru punya {tersedia} {jenis}. Tambah soal dulu, atau impor paket dari sheet.</p>
+                    : <p className="mt-1 text-xs text-redup">Tersedia {tersedia} {jenis}</p>;
+                })()}
               </div>
             );
           })}
         </div>
         <button type="button" onClick={tambah} disabled={!subtes.length || f.bagian.length >= 12}
           className="mt-2 rounded-xl border border-line px-3 py-2 text-sm font-semibold disabled:opacity-40">+ Tambah bagian</button>
-        {f.bagian.length > 0 && <p className="mt-2 text-xs text-redup">Total {total.soal} soal, {total.menit} menit</p>}
+        {f.bagian.length > 0 && <p className="mt-2 text-xs text-redup">Total {total.soal} soal, {total.menit} menit{f.mode_waktu === 'gabungan' ? ' dalam satu timer' : ''}</p>}
       </div>
       <Label t="Program akses">
         <select value={f.program_kode} onChange={ubah('program_kode')} className={input}>
@@ -166,7 +221,7 @@ function Detail({ id, pilihan, onTutup, onUbah }) {
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="font-bold">{data.nama}</p>
-          <p className="text-xs text-redup">{data.tes_nama} · program {data.program_kode}{data.is_gratis ? ' · gratis' : ''}</p>
+          <p className="text-xs text-redup">{data.tes_nama} · program {data.program_kode}{data.is_gratis ? ' · gratis' : ''}{data.mode_waktu === 'gabungan' ? ' · satu timer' : ''}</p>
         </div>
         <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${WARNA_STATUS[data.status]}`}>{NAMA_STATUS[data.status]}</span>
       </div>
@@ -176,6 +231,8 @@ function Detail({ id, pilihan, onTutup, onUbah }) {
             <span>{b.urutan}. {b.subtes_nama}{b.nama && b.nama !== b.subtes_bank ? <span className="text-xs text-redup"> (bank {b.subtes_bank})</span> : null}</span>
             <span className="text-xs text-redup">
               {b.jumlah_soal} soal · {b.durasi_menit} mnt ·{' '}
+              {b.penilaian === 'poin' ? '5/benar · ' : b.penilaian === 'skor_opsi' ? 'skor 1–5 · ' : ''}
+              {b.nilai_ambang !== null && b.nilai_ambang !== undefined ? `ambang ${b.nilai_ambang} · ` : ''}
               <span className={b.soal_tersusun === b.jumlah_soal ? 'text-lime' : 'text-emas'}>{b.soal_tersusun}/{b.jumlah_soal} tersusun</span>
             </span>
           </li>

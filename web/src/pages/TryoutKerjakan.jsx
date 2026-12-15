@@ -6,6 +6,7 @@ import Rumus from '../components/Rumus.jsx';
 
 // Mengerjakan tryout: timer per bagian (dihitung server), bebas pindah soal di bagian aktif, tanda ragu-ragu.
 // Jawaban disimpan otomatis setiap diubah. Bagian yang waktunya habis ditutup server dan pindah otomatis.
+// Mode gabungan (format SKD CASN): satu timer untuk seluruh paket dan bebas pindah antarbagian.
 
 const dua = (n) => String(n).padStart(2, '0');
 const jam = (d) => `${dua(Math.floor(d / 60))}:${dua(d % 60)}`;
@@ -49,8 +50,14 @@ export default function TryoutKerjakan({ awal, onSelesai, onKeluar }) {
     return () => clearInterval(t);
   }, [sid, putaran, terapkan]);
 
+  const gabungan = sesi.mode_waktu === 'gabungan';
   const soal = sesi.soal;
   const q = soal[idx];
+  // Di mode gabungan peta soal menampilkan bagian dari soal yang sedang dibuka; nomor dihitung per bagian.
+  const bagianLihat = gabungan ? q.bagian : sesi.bagian_aktif;
+  const petaSoal = soal.map((x, i) => ({ x, i })).filter(({ x }) => !gabungan || x.bagian === bagianLihat);
+  const nomor = gabungan ? petaSoal.findIndex(({ i }) => i === idx) + 1 : idx + 1;
+  const pertamaDi = (urutan) => soal.findIndex((x) => x.bagian === urutan);
   const opsi = Array.isArray(q.opsi_jawaban) ? q.opsi_jawaban : [];
   const kompleks = q.tipe_soal === 'pilihan_ganda_kompleks';
 
@@ -88,8 +95,8 @@ export default function TryoutKerjakan({ awal, onSelesai, onKeluar }) {
     setSibuk(false);
   }
 
-  const bagianAktif = sesi.bagian.find((b) => b.urutan === sesi.bagian_aktif);
-  const terakhir = sesi.bagian_aktif === sesi.jumlah_bagian;
+  const bagianAktif = sesi.bagian.find((b) => b.urutan === bagianLihat) || sesi.bagian[0];
+  const terakhir = gabungan || sesi.bagian_aktif === sesi.jumlah_bagian;
   const kosong = soal.filter((x) => !terisi(x.jawaban)).length;
   const genting = sisa <= 60;
 
@@ -97,7 +104,7 @@ export default function TryoutKerjakan({ awal, onSelesai, onKeluar }) {
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-6 pb-6 lg:max-w-3xl">
       <header className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-xs text-redup">{sesi.paket.nama} · bagian {sesi.bagian_aktif}/{sesi.jumlah_bagian}</p>
+          <p className="truncate text-xs text-redup">{sesi.paket.nama} · bagian {bagianLihat}/{sesi.jumlah_bagian}{gabungan ? ' · satu timer' : ''}</p>
           <p className="truncate font-extrabold">{bagianAktif.subtes}</p>
         </div>
         <span className={`rounded-full px-3 py-1.5 text-sm font-extrabold tabular-nums ${genting ? 'bg-bahaya/20 text-bahaya' : 'bg-card-2 text-aksen'}`}>
@@ -105,8 +112,24 @@ export default function TryoutKerjakan({ awal, onSelesai, onKeluar }) {
         </span>
       </header>
 
+      {gabungan && (
+        <div className="mt-4 flex gap-1.5 overflow-x-auto" role="tablist" aria-label="Bagian">
+          {sesi.bagian.map((b) => {
+            const isi = soal.filter((x) => x.bagian === b.urutan);
+            const dijawab = isi.filter((x) => terisi(x.jawaban)).length;
+            return (
+              <button key={b.urutan} role="tab" aria-selected={b.urutan === bagianLihat}
+                onClick={() => { const j = pertamaDi(b.urutan); if (j >= 0) setIdx(j); }}
+                className={`shrink-0 rounded-xl border px-3 py-2 text-xs font-bold ${b.urutan === bagianLihat ? 'border-aksen bg-card-2' : 'border-line'}`}>
+                {b.subtes} <span className="text-redup">{dijawab}/{isi.length}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <div className="mt-4 flex flex-wrap gap-1.5" aria-label="Peta soal">
-        {soal.map((x, i) => (
+        {petaSoal.map(({ x, i }, n) => (
           <button
             key={x.question_id}
             onClick={() => setIdx(i)}
@@ -114,7 +137,7 @@ export default function TryoutKerjakan({ awal, onSelesai, onKeluar }) {
               i === idx ? 'border-aksen ring-2 ring-aksen/40' : 'border-line'
             } ${x.ragu ? 'bg-emas text-bg' : terisi(x.jawaban) ? 'bg-lime text-bg' : 'bg-card-2 text-redup'}`}
           >
-            {i + 1}
+            {n + 1}
           </button>
         ))}
       </div>
@@ -122,7 +145,7 @@ export default function TryoutKerjakan({ awal, onSelesai, onKeluar }) {
 
       <section className="mt-4 flex-1">
         <div className="rounded-[20px] border border-line bg-card p-[19px]">
-          <p className="mb-2 text-xs font-semibold text-redup">Soal {idx + 1} dari {soal.length}{kompleks ? ' · pilih semua yang benar' : ''}</p>
+          <p className="mb-2 text-xs font-semibold text-redup">Soal {nomor} dari {petaSoal.length}{kompleks ? ' · pilih semua yang benar' : ''}</p>
           <TeksSoal teks={q.soal_teks} className="text-[19px] leading-[1.5] font-bold" />
           {q.soal_gambar_url && <img src={q.soal_gambar_url} alt="" className="mt-4 max-h-64 w-full rounded-2xl object-contain" />}
           <div className="mt-5 space-y-[11px]" role="group" aria-label="Pilihan jawaban">
@@ -166,7 +189,8 @@ export default function TryoutKerjakan({ awal, onSelesai, onKeluar }) {
         <div className="mt-4 rounded-2xl border border-emas/50 bg-card p-4">
           <p className="font-bold">{terakhir ? 'Selesaikan tryout?' : `Selesaikan bagian ${bagianAktif.subtes}?`}</p>
           <p className="mt-1 text-sm text-redup">
-            {kosong > 0 ? `Masih ${kosong} soal belum dijawab. ` : ''}Setelah ini kamu tidak bisa kembali ke bagian ini.
+            {kosong > 0 ? `Masih ${kosong} soal belum dijawab. ` : ''}
+            {gabungan ? 'Setelah ini jawaban tidak bisa diubah lagi.' : 'Setelah ini kamu tidak bisa kembali ke bagian ini.'}
           </p>
           <div className="mt-3 flex gap-2">
             <button disabled={sibuk} onClick={selesaiBagian} className="flex-1 rounded-xl bg-lime py-2.5 text-sm font-bold text-bg disabled:opacity-50">{sibuk ? 'Memproses…' : 'Ya, selesaikan'}</button>

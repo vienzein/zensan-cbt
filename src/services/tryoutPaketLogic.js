@@ -8,6 +8,17 @@ const MAKS_BAGIAN = 12;
 const MAKS_SOAL_BAGIAN = 200;
 const MAKS_DURASI_MENIT = 240;
 const MAKS_NAMA_BAGIAN = 80;
+const MAKS_AMBANG = 1000;
+// Cara menilai satu bagian:
+//   benar     = hitung benar/salah/kosong saja (format SNBT lama)
+//   poin      = benar dapat POIN_BENAR, salah/kosong 0 (TWK dan TIU di SKD CASN)
+//   skor_opsi = tiap opsi punya skor 1-5 di questions.skor_opsi, kosong 0 (TKP di SKD CASN)
+const PENILAIAN = ['benar', 'poin', 'skor_opsi'];
+const POIN_BENAR = 5;
+const SKOR_OPSI_MAKS = 5;
+// Cara timer paket: per_bagian = tiap bagian punya waktu sendiri dan tidak bisa kembali;
+// gabungan = satu timer untuk seluruh paket (jumlah durasi semua bagian), bebas pindah antarbagian (format SKD).
+const MODE_WAKTU = ['per_bagian', 'gabungan'];
 const bad = (m) => new HttpError(422, 'VALIDATION_ERROR', m);
 const bulat = (v) => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '') ? Number(v) : NaN);
 
@@ -43,10 +54,33 @@ function parsePaket(body) {
     if (!Number.isInteger(durasi) || durasi < 1 || durasi > MAKS_DURASI_MENIT) {
       throw bad(`Bagian ${i + 1}: durasi 1 sampai ${MAKS_DURASI_MENIT} menit`);
     }
-    return { urutan: i + 1, subject_id: sid, nama: namaBagian || null, jumlah_soal: jumlah, durasi_menit: durasi };
+    const penilaian = String((x && x.penilaian) || 'benar');
+    if (!PENILAIAN.includes(penilaian)) throw bad(`Bagian ${i + 1}: cara penilaian tidak dikenal`);
+    const ambangMentah = x && x.nilai_ambang;
+    let ambang = null;
+    if (ambangMentah !== undefined && ambangMentah !== null && String(ambangMentah).trim() !== '') {
+      ambang = bulat(ambangMentah);
+      if (!Number.isInteger(ambang) || ambang < 0 || ambang > MAKS_AMBANG) {
+        throw bad(`Bagian ${i + 1}: nilai ambang 0 sampai ${MAKS_AMBANG}`);
+      }
+      if (penilaian === 'benar') throw bad(`Bagian ${i + 1}: nilai ambang hanya untuk penilaian poin atau skor per opsi`);
+      const maks = jumlah * (penilaian === 'poin' ? POIN_BENAR : SKOR_OPSI_MAKS);
+      if (ambang > maks) throw bad(`Bagian ${i + 1}: nilai ambang melebihi nilai maksimal ${maks}`);
+    }
+    return {
+      urutan: i + 1, subject_id: sid, nama: namaBagian || null, jumlah_soal: jumlah, durasi_menit: durasi,
+      penilaian, nilai_ambang: ambang,
+    };
   });
+  const modeWaktu = String(b.mode_waktu || 'per_bagian');
+  if (!MODE_WAKTU.includes(modeWaktu)) throw bad('Cara timer tidak dikenal');
+  if (modeWaktu === 'gabungan') {
+    const total = bersih.reduce((n, x) => n + x.durasi_menit, 0);
+    if (total > MAKS_DURASI_MENIT) throw bad(`Total durasi timer gabungan maksimal ${MAKS_DURASI_MENIT} menit`);
+  }
   const program = String(b.program_kode ?? 'tryout').trim() || 'tryout';
   return {
+    mode_waktu: modeWaktu,
     nama,
     deskripsi: String(b.deskripsi ?? '').trim().slice(0, 2000),
     curriculum_group_id: tes,
@@ -91,7 +125,7 @@ function sisaDetik({ mulaiMs, durasiMenit, nowMs }) {
  * Ringkasan nilai: benar, salah (dijawab tetapi keliru), dan kosong, per bagian dan total.
  * @param {Array<{bagian:number, jawaban:any, isCorrect:boolean}>} butir satu entri per soal di paket
  */
-function ringkasNilai(butir) {
+function ringkasNilai(butir, info) {
   const per = new Map();
   for (const x of butir) {
     if (!per.has(x.bagian)) per.set(x.bagian, { bagian: x.bagian, benar: 0, salah: 0, kosong: 0, total: 0 });
@@ -108,7 +142,7 @@ function ringkasNilai(butir) {
   }));
   const total = bagian.reduce((n, s) => n + s.total, 0);
   const benar = bagian.reduce((n, s) => n + s.benar, 0);
-  return {
+  const hasil = {
     bagian,
     total: {
       benar,
@@ -118,6 +152,70 @@ function ringkasNilai(butir) {
       persen: total ? Math.round((benar / total) * 100) : 0,
     },
   };
+  if (!info) return hasil;
+  return tambahSkor(hasil, butir, info);
+}
+
+/**
+ * Tambahkan skor, skor maksimal, ambang, dan lulus untuk bagian yang dinilai dengan poin atau skor per opsi.
+ * @param {Map<number,{penilaian:string, nilai_ambang:number|null}>} info per urutan bagian
+ */
+function tambahSkor(hasil, butir, info) {
+  const skor = new Map();
+  for (const x of butir) skor.set(x.bagian, (skor.get(x.bagian) || 0) + (Number(x.skor) || 0));
+  let adaSkor = false;
+  const bagian = hasil.bagian.map((s) => {
+    const i = info.get(s.bagian) || {};
+    const penilaian = i.penilaian || 'benar';
+    if (penilaian === 'benar') return { ...s, penilaian };
+    adaSkor = true;
+    const maks = s.total * (penilaian === 'poin' ? POIN_BENAR : SKOR_OPSI_MAKS);
+    const ambang = i.nilai_ambang === null || i.nilai_ambang === undefined ? null : Number(i.nilai_ambang);
+    const nilai = skor.get(s.bagian) || 0;
+    return { ...s, penilaian, skor: nilai, skor_maks: maks, nilai_ambang: ambang, lulus: ambang === null ? null : nilai >= ambang };
+  });
+  if (!adaSkor) return { ...hasil, bagian };
+  const berskor = bagian.filter((s) => s.penilaian !== 'benar');
+  const dgnAmbang = berskor.filter((s) => s.nilai_ambang !== null);
+  return {
+    bagian,
+    total: {
+      ...hasil.total,
+      skor: berskor.reduce((n, s) => n + s.skor, 0),
+      skor_maks: berskor.reduce((n, s) => n + s.skor_maks, 0),
+      // Lulus hanya bila SEMUA bagian yang punya ambang terpenuhi (aturan SKD). null = paket tanpa ambang.
+      lulus: dgnAmbang.length ? dgnAmbang.every((s) => s.lulus) : null,
+    },
+  };
+}
+
+/**
+ * True bila skor_opsi sah untuk opsi soal: objek {kode: skor}, kodenya persis sama dengan kode opsi,
+ * skor bilangan bulat 1-5, dan tiap skor dipakai sekali (aturan TKP).
+ */
+function skorOpsiValid(skorOpsi, opsi) {
+  if (!skorOpsi || typeof skorOpsi !== 'object' || Array.isArray(skorOpsi)) return false;
+  const kode = (Array.isArray(opsi) ? opsi : []).map((o) => o && o.kode);
+  const kunci = Object.keys(skorOpsi);
+  if (!kode.length || kunci.length !== kode.length || !kode.every((k) => kunci.includes(k))) return false;
+  const nilai = kunci.map((k) => skorOpsi[k]);
+  if (!nilai.every((v) => Number.isInteger(v) && v >= 1 && v <= SKOR_OPSI_MAKS)) return false;
+  return new Set(nilai).size === nilai.length;
+}
+
+/**
+ * Nilai satu jawaban menurut cara penilaian bagiannya.
+ * @returns {{isCorrect:boolean, skor:number|null}} skor null untuk penilaian 'benar'
+ */
+function nilaiButir({ penilaian, kunci, skorOpsi, jawaban, cocok }) {
+  const kosong = jawaban === null || jawaban === undefined || jawaban === '' || (Array.isArray(jawaban) && !jawaban.length);
+  if (penilaian === 'skor_opsi') {
+    const s = !kosong && typeof jawaban === 'string' && skorOpsi && Number.isInteger(skorOpsi[jawaban]) ? skorOpsi[jawaban] : 0;
+    return { isCorrect: s === SKOR_OPSI_MAKS, skor: s };
+  }
+  const benar = !kosong && cocok(kunci, jawaban);
+  if (penilaian === 'poin') return { isCorrect: benar, skor: benar ? POIN_BENAR : 0 };
+  return { isCorrect: benar, skor: null };
 }
 
 /**
@@ -128,7 +226,7 @@ function ringkasNilai(butir) {
  */
 function samaStruktur(lama, baru) {
   if (lama.length !== baru.length) return false;
-  const kunci = (b) => `${b.urutan}|${String(b.subject_id)}|${Number(b.jumlah_soal)}`;
+  const kunci = (b) => `${b.urutan}|${String(b.subject_id)}|${Number(b.jumlah_soal)}|${b.penilaian || 'benar'}`;
   const a = lama.map(kunci).sort();
   const b = baru.map(kunci).sort();
   return a.every((x, i) => x === b[i]);
@@ -200,5 +298,5 @@ function bolehMengerjakan({ isGratis, bebas, aksesAktif }) {
 }
 
 module.exports = {
-  MAKS_BAGIAN, parsePaket, sinkronBagian, sisaDetik, ringkasNilai, bolehMengerjakan, samaStruktur, pilihPerWacana,
+  MAKS_BAGIAN, PENILAIAN, POIN_BENAR, MODE_WAKTU, skorOpsiValid, nilaiButir, parsePaket, sinkronBagian, sisaDetik, ringkasNilai, bolehMengerjakan, samaStruktur, pilihPerWacana,
 };

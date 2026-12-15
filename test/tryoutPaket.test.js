@@ -4,7 +4,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   parsePaket, sinkronBagian, sisaDetik, ringkasNilai, bolehMengerjakan, samaStruktur, pilihPerWacana,
+  skorOpsiValid, nilaiButir,
 } = require('../src/services/tryoutPaketLogic');
+const { isAnswerCorrect } = require('../src/services/grading');
 
 const ok = (o = {}) => ({
   nama: ' Tryout SNBT 1 ', curriculum_group_id: '10',
@@ -19,8 +21,11 @@ test('parsePaket: bentuk bersih, bagian diberi urutan, angka dari teks diterima'
   assert.equal(p.curriculum_group_id, 10);
   assert.equal(p.program_kode, 'tryout');
   assert.equal(p.is_gratis, false);
-  assert.deepEqual(p.bagian[0], { urutan: 1, subject_id: 1, nama: null, jumlah_soal: 20, durasi_menit: 30 });
+  assert.deepEqual(p.bagian[0], {
+    urutan: 1, subject_id: 1, nama: null, jumlah_soal: 20, durasi_menit: 30, penilaian: 'benar', nilai_ambang: null,
+  });
   assert.equal(p.bagian[1].urutan, 2);
+  assert.equal(p.mode_waktu, 'per_bagian');
 });
 
 test('parsePaket: is_gratis hanya true bila benar-benar true', () => {
@@ -150,4 +155,91 @@ test('pilihPerWacana: soal tunggal tetap bisa; null bila tidak mungkin pas', () 
   const besar = Array.from({ length: 10 }, (_, i) => ({ id: i + 1, topic_id: 1, wacana: i < 5 ? 'a' : 'b' }));
   assert.equal(pilihPerWacana(besar, 7), null);
   assert.equal(pilihPerWacana(tunggal, 31), null);
+});
+
+// ---------- SKD CASN ----------
+
+const skd = (o = {}) => ({
+  nama: 'Tryout SKD 1', curriculum_group_id: 11, mode_waktu: 'gabungan',
+  bagian: [
+    { subject_id: 19, jumlah_soal: 30, durasi_menit: 30, penilaian: 'poin', nilai_ambang: 65 },
+    { subject_id: 20, jumlah_soal: 35, durasi_menit: 35, penilaian: 'poin', nilai_ambang: '80' },
+    { subject_id: 21, jumlah_soal: 45, durasi_menit: 35, penilaian: 'skor_opsi', nilai_ambang: 166 },
+  ],
+  ...o,
+});
+
+test('parsePaket SKD: mode gabungan, penilaian dan ambang tersimpan', () => {
+  const p = parsePaket(skd());
+  assert.equal(p.mode_waktu, 'gabungan');
+  assert.deepEqual(p.bagian.map((b) => [b.penilaian, b.nilai_ambang]), [['poin', 65], ['poin', 80], ['skor_opsi', 166]]);
+});
+
+test('parsePaket SKD: penilaian, ambang, dan timer tidak sah ditolak', () => {
+  const ganti = (i, x) => skd({ bagian: skd().bagian.map((b, j) => (j === i ? { ...b, ...x } : b)) });
+  galat(ganti(0, { penilaian: 'acak' }), /cara penilaian/);
+  galat(ganti(0, { penilaian: 'benar' }), /ambang hanya untuk/);
+  galat(ganti(0, { nilai_ambang: 151 }), /melebihi nilai maksimal 150/);
+  galat(ganti(2, { nilai_ambang: -1 }), /ambang 0 sampai/);
+  galat(skd({ mode_waktu: 'bebas' }), /Cara timer/);
+  galat(ganti(0, { durasi_menit: 200 }), /Total durasi timer gabungan/);
+  assert.equal(parsePaket(ganti(2, { nilai_ambang: '' })).bagian[2].nilai_ambang, null);
+});
+
+test('samaStruktur: ganti cara penilaian = struktur berubah', () => {
+  const lama = parsePaket(skd()).bagian;
+  const baru = parsePaket(skd({ bagian: skd().bagian.map((b, i) => (i === 2 ? { ...b, penilaian: 'poin' } : b)) })).bagian;
+  assert.equal(samaStruktur(lama, lama), true);
+  assert.equal(samaStruktur(lama, baru), false);
+});
+
+test('skorOpsiValid: 1-5 sekali tiap opsi, kode sama dengan opsi', () => {
+  const opsi = ['A', 'B', 'C', 'D', 'E'].map((kode) => ({ kode, teks: kode }));
+  assert.equal(skorOpsiValid({ A: 3, B: 5, C: 1, D: 4, E: 2 }, opsi), true);
+  assert.equal(skorOpsiValid({ A: 3, B: 5, C: 1, D: 4, E: 4 }, opsi), false); // 4 dua kali
+  assert.equal(skorOpsiValid({ A: 3, B: 5, C: 1, D: 4 }, opsi), false); // E tak berskor
+  assert.equal(skorOpsiValid({ A: 3, B: 5, C: 1, D: 4, F: 2 }, opsi), false);
+  assert.equal(skorOpsiValid({ A: 3, B: 6, C: 1, D: 4, E: 2 }, opsi), false);
+  assert.equal(skorOpsiValid({ A: '3', B: 5, C: 1, D: 4, E: 2 }, opsi), false);
+  assert.equal(skorOpsiValid(null, opsi), false);
+  assert.equal(skorOpsiValid([1, 2], opsi), false);
+});
+
+test('nilaiButir: poin 5/0, skor per opsi, kosong 0', () => {
+  const n = (o) => nilaiButir({ cocok: isAnswerCorrect, ...o });
+  assert.deepEqual(n({ penilaian: 'poin', kunci: 'B', jawaban: 'B' }), { isCorrect: true, skor: 5 });
+  assert.deepEqual(n({ penilaian: 'poin', kunci: 'B', jawaban: 'C' }), { isCorrect: false, skor: 0 });
+  assert.deepEqual(n({ penilaian: 'poin', kunci: 'B', jawaban: null }), { isCorrect: false, skor: 0 });
+  const skorOpsi = { A: 3, B: 5, C: 1, D: 4, E: 2 };
+  assert.deepEqual(n({ penilaian: 'skor_opsi', kunci: 'B', skorOpsi, jawaban: 'D' }), { isCorrect: false, skor: 4 });
+  assert.deepEqual(n({ penilaian: 'skor_opsi', kunci: 'B', skorOpsi, jawaban: 'B' }), { isCorrect: true, skor: 5 });
+  assert.deepEqual(n({ penilaian: 'skor_opsi', kunci: 'B', skorOpsi, jawaban: null }), { isCorrect: false, skor: 0 });
+  assert.deepEqual(n({ penilaian: 'benar', kunci: 'B', jawaban: 'B' }), { isCorrect: true, skor: null });
+});
+
+test('ringkasNilai SKD: skor, maksimal, ambang, lulus hanya bila semua ambang terpenuhi', () => {
+  const info = new Map([
+    [1, { penilaian: 'poin', nilai_ambang: 10 }],
+    [2, { penilaian: 'skor_opsi', nilai_ambang: 8 }],
+  ]);
+  const butir = [
+    { bagian: 1, jawaban: 'A', isCorrect: true, skor: 5 },
+    { bagian: 1, jawaban: 'A', isCorrect: true, skor: 5 },
+    { bagian: 1, jawaban: null, isCorrect: false, skor: 0 },
+    { bagian: 2, jawaban: 'C', isCorrect: false, skor: 4 },
+    { bagian: 2, jawaban: 'D', isCorrect: false, skor: 3 },
+  ];
+  const r = ringkasNilai(butir, info);
+  assert.deepEqual(r.bagian.map((b) => [b.skor, b.skor_maks, b.lulus]), [[10, 15, true], [7, 10, false]]);
+  assert.equal(r.total.skor, 17);
+  assert.equal(r.total.skor_maks, 25);
+  assert.equal(r.total.lulus, false);
+  butir[4].skor = 4;
+  assert.equal(ringkasNilai(butir, info).total.lulus, true);
+});
+
+test('ringkasNilai tanpa info penilaian tetap sama seperti dulu', () => {
+  const r = ringkasNilai([{ bagian: 1, jawaban: 'A', isCorrect: true }], new Map([[1, { penilaian: 'benar' }]]));
+  assert.equal(r.total.skor, undefined);
+  assert.equal(r.bagian[0].penilaian, 'benar');
 });
