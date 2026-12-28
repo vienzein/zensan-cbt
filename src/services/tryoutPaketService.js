@@ -167,8 +167,9 @@ function ubahPaket(pool, id, body) {
     if (samaStruktur(lama, p.bagian)) {
       for (const b of p.bagian) {
         await client.query(
-          'UPDATE tryout_sections SET nama = $3, durasi_menit = $4, nilai_ambang = $5 WHERE package_id = $1 AND urutan = $2',
-          [id, b.urutan, b.nama, b.durasi_menit, b.nilai_ambang],
+          `UPDATE tryout_sections SET nama = $3, durasi_menit = $4, nilai_ambang = $5, penilaian = $6
+            WHERE package_id = $1 AND urutan = $2`,
+          [id, b.urutan, b.nama, b.durasi_menit, b.nilai_ambang, b.penilaian],
         );
       }
       return { id: String(id), soal_dipertahankan: true };
@@ -319,7 +320,8 @@ async function daftarPaketSiswa(pool, studentId, role) {
     [ids],
   );
   const sesi = await pool.query(
-    `SELECT DISTINCT ON (package_id) package_id, id, status, jumlah_benar, jumlah_salah, jumlah_kosong, skor_total, lulus
+    `SELECT DISTINCT ON (package_id) package_id, id, status, jumlah_benar, jumlah_salah, jumlah_kosong, skor_total, lulus,
+            nilai_akhir
        FROM tryout_sessions WHERE student_id = $1::uuid AND package_id = ANY($2::bigint[])
    ORDER BY package_id, (status = 'berlangsung') DESC, started_at DESC`,
     [studentId, ids],
@@ -351,7 +353,14 @@ async function daftarPaketSiswa(pool, studentId, role) {
             id: s.id,
             status: s.status,
             ...(s.status === 'selesai'
-              ? { benar: s.jumlah_benar, salah: s.jumlah_salah, kosong: s.jumlah_kosong, skor: s.skor_total, lulus: s.lulus }
+              ? {
+                benar: s.jumlah_benar,
+                salah: s.jumlah_salah,
+                kosong: s.jumlah_kosong,
+                skor: s.skor_total,
+                lulus: s.lulus,
+                nilai_akhir: s.nilai_akhir === null ? null : Number(s.nilai_akhir),
+              }
               : {}),
           }
           : null,
@@ -401,7 +410,8 @@ const infoBagian = (rows) => new Map(rows.map((r) => [r.bagian, { penilaian: r.p
 /** Menilai seluruh soal paket lalu menutup sesi. */
 async function tutupSesi(client, sesi) {
   const { rows } = await client.query(
-    `SELECT sc.urutan AS bagian, sc.penilaian, sc.nilai_ambang, q.id AS question_id, q.kunci_jawaban, q.skor_opsi, a.jawaban
+    `SELECT sc.id AS section_id, sc.urutan AS bagian, sc.penilaian, sc.nilai_ambang, q.id AS question_id, q.kunci_jawaban,
+            q.skor_opsi, q.level_soal, q.irt_a, q.irt_b, a.jawaban
        FROM tryout_sections sc
        JOIN tryout_section_questions sq ON sq.section_id = sc.id
        JOIN questions q ON q.id = sq.question_id
@@ -415,6 +425,9 @@ async function tutupSesi(client, sesi) {
     jawaban: r.jawaban,
     isCorrect: r.isCorrect,
     skor: r.skor,
+    level_soal: r.level_soal,
+    irt_a: r.irt_a,
+    irt_b: r.irt_b,
   }));
   const dijawab = butir.filter((x) => x.jawaban !== null && x.jawaban !== undefined);
   if (dijawab.length) {
@@ -425,13 +438,27 @@ async function tutupSesi(client, sesi) {
       [sesi.id, dijawab.map((x) => x.questionId), dijawab.map((x) => x.isCorrect), dijawab.map((x) => x.skor)],
     );
   }
-  const n = ringkasNilai(butir, infoBagian(rows)).total;
+  const ringkas = ringkasNilai(butir, infoBagian(rows));
+  const n = ringkas.total;
+  // Nilai IRT per bagian disimpan supaya laporan dan kalibrasi ulang tidak perlu menghitung ulang.
+  const sectionOf = new Map(rows.map((r) => [r.bagian, r.section_id]));
+  for (const b of ringkas.bagian.filter((x) => x.penilaian === 'irt')) {
+    await client.query(
+      `INSERT INTO tryout_session_scores (session_id, section_id, theta, se, nilai, benar, jumlah_soal)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT (session_id, section_id)
+       DO UPDATE SET theta = EXCLUDED.theta, se = EXCLUDED.se, nilai = EXCLUDED.nilai, benar = EXCLUDED.benar,
+                     jumlah_soal = EXCLUDED.jumlah_soal, dihitung_at = now()`,
+      [sesi.id, sectionOf.get(b.bagian), b.theta, b.se, b.nilai, b.benar, b.total],
+    );
+  }
   await client.query(
     `UPDATE tryout_sessions
         SET status = 'selesai', finished_at = now(), jumlah_benar = $2, jumlah_salah = $3, jumlah_kosong = $4,
-            skor_total = $5, lulus = $6
+            skor_total = $5, lulus = $6, nilai_akhir = $7
       WHERE id = $1`,
-    [sesi.id, n.benar, n.salah, n.kosong, n.skor === undefined ? null : n.skor, n.lulus === undefined ? null : n.lulus],
+    [sesi.id, n.benar, n.salah, n.kosong, n.skor === undefined ? null : n.skor, n.lulus === undefined ? null : n.lulus,
+      n.nilai_akhir === undefined ? null : n.nilai_akhir],
   );
 }
 
@@ -627,7 +654,7 @@ function hasilSesi(pool, studentId, sessionId) {
       `SELECT sc.urutan AS bagian, COALESCE(sc.nama, s.nama) AS subtes_nama, sc.penilaian, sc.nilai_ambang,
               sq.urutan, q.id AS question_id, q.tipe_soal, q.soal_teks,
               q.soal_gambar_url, q.opsi_jawaban, q.kunci_jawaban, q.skor_opsi, q.pembahasan, q.pembahasan_gambar_url,
-              a.jawaban, COALESCE(a.ragu, false) AS ragu
+              q.level_soal, q.irt_a, q.irt_b, a.jawaban, COALESCE(a.ragu, false) AS ragu
          FROM tryout_sections sc
          JOIN subjects s ON s.id = sc.subject_id
          JOIN tryout_section_questions sq ON sq.section_id = sc.id
@@ -639,14 +666,37 @@ function hasilSesi(pool, studentId, sessionId) {
     );
     const butir = nilaiSemua(rows);
     const nilai = ringkasNilai(
-      butir.map((x) => ({ bagian: x.bagian, jawaban: x.jawaban, isCorrect: x.isCorrect, skor: x.skor })), infoBagian(rows),
+      butir.map((x) => ({
+        bagian: x.bagian, jawaban: x.jawaban, isCorrect: x.isCorrect, skor: x.skor,
+        level_soal: x.level_soal, irt_a: x.irt_a, irt_b: x.irt_b,
+      })),
+      infoBagian(rows),
     );
     const nama = new Map(rows.map((r) => [r.bagian, r.subtes_nama]));
+    // Nilai IRT yang tersimpan saat sesi ditutup dipakai apa adanya, supaya nilai siswa tidak bergeser diam-diam
+    // setelah kesulitan soal dikalibrasi ulang. Hitungan ulang di atas hanya cadangan untuk sesi lama.
+    const tersimpan = await client.query(
+      `SELECT sc.urutan AS bagian, ss.theta, ss.se, ss.nilai, t.nilai_akhir
+         FROM tryout_session_scores ss
+         JOIN tryout_sections sc ON sc.id = ss.section_id
+         JOIN tryout_sessions t ON t.id = ss.session_id
+        WHERE ss.session_id = $1`,
+      [sesi.id],
+    );
+    const simpan = new Map(tersimpan.rows.map((r) => [r.bagian, r]));
+    const bagian = nilai.bagian.map((b) => {
+      const t = simpan.get(b.bagian);
+      const dasar = t && b.penilaian === 'irt' ? { ...b, theta: Number(t.theta), se: Number(t.se), nilai: t.nilai } : b;
+      return { ...dasar, subtes: nama.get(b.bagian) };
+    });
+    const skor = tersimpan.rows.length && tersimpan.rows[0].nilai_akhir !== null && nilai.total.nilai_akhir !== undefined
+      ? { ...nilai.total, nilai_akhir: Number(tersimpan.rows[0].nilai_akhir) }
+      : nilai.total;
     return {
       session_id: sesi.id,
       paket: { id: String(paket.rows[0].id), nama: paket.rows[0].nama },
-      skor: nilai.total,
-      bagian: nilai.bagian.map((b) => ({ ...b, subtes: nama.get(b.bagian) })),
+      skor,
+      bagian,
       tinjauan: butir.map((x) => ({
         bagian: x.bagian,
         urutan: x.urutan,

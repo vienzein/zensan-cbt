@@ -1,6 +1,7 @@
 'use strict';
 
 const { HttpError } = require('../errors');
+const { nilaiPaketIrt } = require('./irt');
 
 // Logika murni tryout paket (tanpa database) supaya mudah diuji.
 
@@ -13,7 +14,10 @@ const MAKS_AMBANG = 1000;
 //   benar     = hitung benar/salah/kosong saja (format SNBT lama)
 //   poin      = benar dapat POIN_BENAR, salah/kosong 0 (TWK dan TIU di SKD CASN)
 //   skor_opsi = tiap opsi punya skor 1-5 di questions.skor_opsi, kosong 0 (TKP di SKD CASN)
-const PENILAIAN = ['benar', 'poin', 'skor_opsi'];
+//   irt       = nilai ala UTBK 200-900 dari pola jawaban (model IRT, lihat services/irt.js); soal tetap benar/salah
+const PENILAIAN = ['benar', 'poin', 'skor_opsi', 'irt'];
+// Penilaian yang soalnya cukup benar/salah (tanpa skor per opsi): soal tersusun bisa dipakai bergantian.
+const benarSalah = (p) => (p === 'irt' || !p ? 'benar' : p);
 const POIN_BENAR = 5;
 const SKOR_OPSI_MAKS = 5;
 // Cara timer paket: per_bagian = tiap bagian punya waktu sendiri dan tidak bisa kembali;
@@ -63,7 +67,9 @@ function parsePaket(body) {
       if (!Number.isInteger(ambang) || ambang < 0 || ambang > MAKS_AMBANG) {
         throw bad(`Bagian ${i + 1}: nilai ambang 0 sampai ${MAKS_AMBANG}`);
       }
-      if (penilaian === 'benar') throw bad(`Bagian ${i + 1}: nilai ambang hanya untuk penilaian poin atau skor per opsi`);
+      if (penilaian === 'benar' || penilaian === 'irt') {
+        throw bad(`Bagian ${i + 1}: nilai ambang hanya untuk penilaian poin atau skor per opsi`);
+      }
       const maks = jumlah * (penilaian === 'poin' ? POIN_BENAR : SKOR_OPSI_MAKS);
       if (ambang > maks) throw bad(`Bagian ${i + 1}: nilai ambang melebihi nilai maksimal ${maks}`);
     }
@@ -153,7 +159,22 @@ function ringkasNilai(butir, info) {
     },
   };
   if (!info) return hasil;
-  return tambahSkor(hasil, butir, info);
+  return tambahIrt(tambahSkor(hasil, butir, info), butir, info);
+}
+
+/**
+ * Tambahkan nilai IRT (theta, galat baku, nilai 200-900) untuk bagian ber-penilaian 'irt', dan nilai akhir
+ * (rata-rata nilai bagian IRT) di total. Butir perlu membawa level_soal dan, bila ada, irt_a/irt_b.
+ */
+function tambahIrt(hasil, butir, info) {
+  const bagianIrt = new Set([...info].filter(([, i]) => i && i.penilaian === 'irt').map(([k]) => k));
+  if (!bagianIrt.size) return hasil;
+  const irt = nilaiPaketIrt(butir.filter((x) => bagianIrt.has(x.bagian)));
+  const bagian = hasil.bagian.map((s) => {
+    const n = irt.bagian.get(s.bagian);
+    return n ? { ...s, penilaian: 'irt', theta: n.theta, se: n.se, nilai: n.nilai } : s;
+  });
+  return { ...hasil, bagian, total: { ...hasil.total, nilai_akhir: irt.nilai_akhir } };
 }
 
 /**
@@ -167,7 +188,7 @@ function tambahSkor(hasil, butir, info) {
   const bagian = hasil.bagian.map((s) => {
     const i = info.get(s.bagian) || {};
     const penilaian = i.penilaian || 'benar';
-    if (penilaian === 'benar') return { ...s, penilaian };
+    if (penilaian === 'benar' || penilaian === 'irt') return { ...s, penilaian };
     adaSkor = true;
     const maks = s.total * (penilaian === 'poin' ? POIN_BENAR : SKOR_OPSI_MAKS);
     const ambang = i.nilai_ambang === null || i.nilai_ambang === undefined ? null : Number(i.nilai_ambang);
@@ -175,7 +196,7 @@ function tambahSkor(hasil, butir, info) {
     return { ...s, penilaian, skor: nilai, skor_maks: maks, nilai_ambang: ambang, lulus: ambang === null ? null : nilai >= ambang };
   });
   if (!adaSkor) return { ...hasil, bagian };
-  const berskor = bagian.filter((s) => s.penilaian !== 'benar');
+  const berskor = bagian.filter((s) => s.penilaian === 'poin' || s.penilaian === 'skor_opsi');
   const dgnAmbang = berskor.filter((s) => s.nilai_ambang !== null);
   return {
     bagian,
@@ -226,7 +247,8 @@ function nilaiButir({ penilaian, kunci, skorOpsi, jawaban, cocok }) {
  */
 function samaStruktur(lama, baru) {
   if (lama.length !== baru.length) return false;
-  const kunci = (b) => `${b.urutan}|${String(b.subject_id)}|${Number(b.jumlah_soal)}|${b.penilaian || 'benar'}`;
+  // benar dan irt sama-sama memakai soal benar/salah, jadi berpindah di antara keduanya tidak perlu menyusun ulang soal.
+  const kunci = (b) => `${b.urutan}|${String(b.subject_id)}|${Number(b.jumlah_soal)}|${benarSalah(b.penilaian)}`;
   const a = lama.map(kunci).sort();
   const b = baru.map(kunci).sort();
   return a.every((x, i) => x === b[i]);

@@ -17,7 +17,8 @@
   "impor:silabus": "node --env-file=.env scripts/impor-silabus.js",
   "impor:stage": "node --env-file=.env scripts/impor-stage.js",
   "laporan:stage": "node --env-file=.env scripts/laporan-stage.js",
-  "laporan:soal": "node --env-file=.env scripts/laporan-soal.js"
+  "laporan:soal": "node --env-file=.env scripts/laporan-soal.js",
+  "kalibrasi:irt": "node --env-file=.env scripts/kalibrasi-irt.js"
 },
   "repository": {
     "type": "git",

@@ -95,11 +95,22 @@ export default function TryoutHasil({ id, onKembali }) {
   }
   if (!d) return <Memuat />;
   const berskor = d.skor.skor !== undefined;
+  const irt = d.skor.nilai_akhir !== undefined && d.skor.nilai_akhir !== null;
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-6 pb-10 lg:max-w-3xl">
       <button onClick={onKembali} className="self-start text-sm font-bold text-redup">← Kembali ke daftar tryout</button>
       <h1 className="mt-4 text-[26px] font-extrabold leading-tight tracking-tight">{d.paket.nama}</h1>
-      {berskor ? (
+      {irt ? (
+        <section className="mt-4 rounded-3xl border border-lime/50 bg-card p-5">
+          <p className="text-xs text-redup">Nilai akhir (rata-rata semua subtes)</p>
+          <p className="text-4xl font-extrabold">{Math.round(d.skor.nilai_akhir)}<span className="text-lg text-redup"> / skala 200–900</span></p>
+          <p className="mt-1 text-sm text-redup">{d.skor.benar} benar · {d.skor.salah} salah · {d.skor.kosong} kosong dari {d.skor.total} soal</p>
+          <p className="mt-3 text-xs leading-relaxed text-redup">
+            Nilai dihitung dengan model IRT seperti UTBK: tingkat kesulitan soal ikut diperhitungkan, jadi jumlah benar
+            yang sama bisa menghasilkan nilai berbeda di subtes yang berbeda. Soal kosong dihitung salah.
+          </p>
+        </section>
+      ) : berskor ? (
         <section className={`mt-4 rounded-3xl border bg-card p-5 ${d.skor.lulus === false ? 'border-bahaya/60' : 'border-lime/50'}`}>
           <p className="text-xs text-redup">Nilai total</p>
           <p className="text-4xl font-extrabold">{d.skor.skor}<span className="text-lg text-redup"> / {d.skor.skor_maks}</span></p>
@@ -121,7 +132,16 @@ export default function TryoutHasil({ id, onKembali }) {
       <ul className="space-y-3">
         {d.bagian.map((b) => (
           <li key={b.bagian} className="rounded-2xl border border-line bg-card p-4">
-            {b.skor !== undefined ? (
+            {b.nilai !== undefined ? (
+              <>
+                <div className="flex items-center justify-between">
+                  <span className="font-bold">{b.subtes}</span>
+                  <span className="text-lg font-extrabold">{b.nilai}</span>
+                </div>
+                <div className="mt-2"><Batang persen={Math.round(((b.nilai - 200) / 700) * 100)} /></div>
+                <p className="mt-1 text-xs text-redup">{b.benar}/{b.total} benar · {b.salah} salah · {b.kosong} kosong</p>
+              </>
+            ) : b.skor !== undefined ? (
               <>
                 <div className="flex items-center justify-between">
                   <span className="font-bold">{b.subtes}</span>
