@@ -141,15 +141,16 @@ function FormPaket({ pilihan, awal, onSimpan, onBatal }) {
                   <Label t="Penilaian">
                     <select value={b.penilaian} onChange={(e) => setF({
                       ...f,
-                      bagian: f.bagian.map((x, j) => (j === i ? { ...x, penilaian: e.target.value, nilai_ambang: e.target.value === 'benar' ? '' : x.nilai_ambang } : x)),
+                      bagian: f.bagian.map((x, j) => (j === i ? { ...x, penilaian: e.target.value, nilai_ambang: e.target.value === 'benar' || e.target.value === 'irt' ? '' : x.nilai_ambang } : x)),
                     })} className={input}>
                       <option value="benar">Jumlah benar</option>
                       <option value="poin">5 poin per benar (TWK, TIU)</option>
                       <option value="skor_opsi">Skor 1–5 per opsi (TKP)</option>
+                      <option value="irt">Nilai UTBK 200–900 (IRT, SNBT)</option>
                     </select>
                   </Label>
                   <Label t="Nilai ambang (opsional)">
-                    <input type="number" min="0" value={b.nilai_ambang} disabled={b.penilaian === 'benar'}
+                    <input type="number" min="0" value={b.nilai_ambang} disabled={b.penilaian === 'benar' || b.penilaian === 'irt'}
                       onChange={(e) => ubahBagian(i, 'nilai_ambang', e.target.value)} className={`${input} disabled:opacity-40`} />
                   </Label>
                 </div>
@@ -231,7 +232,7 @@ function Detail({ id, pilihan, onTutup, onUbah }) {
             <span>{b.urutan}. {b.subtes_nama}{b.nama && b.nama !== b.subtes_bank ? <span className="text-xs text-redup"> (bank {b.subtes_bank})</span> : null}</span>
             <span className="text-xs text-redup">
               {b.jumlah_soal} soal · {b.durasi_menit} mnt ·{' '}
-              {b.penilaian === 'poin' ? '5/benar · ' : b.penilaian === 'skor_opsi' ? 'skor 1–5 · ' : ''}
+              {b.penilaian === 'poin' ? '5/benar · ' : b.penilaian === 'skor_opsi' ? 'skor 1–5 · ' : b.penilaian === 'irt' ? 'IRT 200–900 · ' : ''}
               {b.nilai_ambang !== null && b.nilai_ambang !== undefined ? `ambang ${b.nilai_ambang} · ` : ''}
               <span className={b.soal_tersusun === b.jumlah_soal ? 'text-lime' : 'text-emas'}>{b.soal_tersusun}/{b.jumlah_soal} tersusun</span>
             </span>

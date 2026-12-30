@@ -35,7 +35,9 @@ function KartuPaket({ p, onMulai, onHasil, sibuk }) {
       </ul>
       {selesai && (
         <p className="mt-3 rounded-xl bg-card-2 px-3 py-2 text-sm">
-          {p.sesi.skor !== null && p.sesi.skor !== undefined ? (
+          {p.sesi.nilai_akhir !== null && p.sesi.nilai_akhir !== undefined ? (
+            <>Nilai akhir kamu: <b>{Math.round(p.sesi.nilai_akhir)}</b> · {p.sesi.benar} benar</>
+          ) : p.sesi.skor !== null && p.sesi.skor !== undefined ? (
             <>
               Nilai kamu: <b>{p.sesi.skor}</b>
               {p.sesi.lulus === true ? ' · memenuhi nilai ambang' : p.sesi.lulus === false ? ' · belum memenuhi nilai ambang' : ''}
