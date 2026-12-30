@@ -9,6 +9,12 @@ import Rumus from '../components/Rumus.jsx';
 // Server menilai semuanya sekali di akhir sesi; di sini kita hanya mencatat jawaban dan lama pengerjaan
 // tiap soal, lalu mengirimnya berurutan.
 //
+// Batas hitung mundur satu soal. Drill memakai batas 3/5 menit dari server (batas_waktu_detik);
+// target_waktu_detik jadi "waktu ideal". Mode lain (ujian dasar) tetap memakai target_waktu_detik.
+const batasSoal = (qq, mode) => (mode === 'drill' && qq.batas_waktu_detik) || qq.target_waktu_detik;
+
+const format = (detik) => `${String(Math.floor(detik / 60)).padStart(2, '0')}:${String(detik % 60).padStart(2, '0')}`;
+
 // sesi = { attempt_id, soal: [...], mode: 'drill' | 'domain0', judul }
 export default function Ujian({ sesi, onSelesai, onKeluar }) {
   const { soal, attempt_id: attemptId, mode, judul } = sesi;
@@ -16,7 +22,7 @@ export default function Ujian({ sesi, onSelesai, onKeluar }) {
 
   const [idx, setIdx] = useState(0);
   const [pilihan, setPilihan] = useState(null);
-  const [sisa, setSisa] = useState(soal[0].target_waktu_detik);
+  const [sisa, setSisa] = useState(batasSoal(soal[0], mode));
   const [mengirim, setMengirim] = useState(false);
   const [galat, setGalat] = useState('');
   const [umpan, setUmpan] = useState(null); // umpan balik RR terakhir (popup)
@@ -50,8 +56,8 @@ export default function Ujian({ sesi, onSelesai, onKeluar }) {
     mulai.current = performance.now();
     sudahMaju.current = false;
     setPilihan(null);
-    setSisa(q.target_waktu_detik);
-  }, [idx, q.target_waktu_detik]);
+    setSisa(batasSoal(q, mode));
+  }, [idx, q, mode]);
 
   async function kirim() {
     setMengirim(true);
@@ -123,7 +129,7 @@ export default function Ujian({ sesi, onSelesai, onKeluar }) {
   useEffect(() => {
     if (mengirim) return undefined;
     const t = setInterval(() => {
-      const habis = q.target_waktu_detik - (performance.now() - mulai.current) / 1000;
+      const habis = batasSoal(q, mode) - (performance.now() - mulai.current) / 1000;
       setSisa(Math.max(0, Math.ceil(habis)));
       if (habis <= 0) lanjut(pilihanRef.current ?? '', true);
     }, 250);
@@ -134,6 +140,9 @@ export default function Ujian({ sesi, onSelesai, onKeluar }) {
   const menit = String(Math.floor(sisa / 60)).padStart(2, '0');
   const detik = String(sisa % 60).padStart(2, '0');
   const genting = sisa <= 10;
+  // Drill: setelah melewati waktu ideal, jawaban benar hanya mendapat poin kecil.
+  const lewatIdeal = mode === 'drill' && batasSoal(q, mode) - sisa > q.target_waktu_detik;
+  const idealSisa = Math.max(0, q.target_waktu_detik - (batasSoal(q, mode) - sisa));
 
   return (
     <Layar>
@@ -164,6 +173,18 @@ export default function Ujian({ sesi, onSelesai, onKeluar }) {
           </span>
         </div>
       </div>
+
+      {mode === 'drill' && (
+        <p
+          className={`mt-3 rounded-xl px-3 py-2 text-xs font-bold ${
+            lewatIdeal ? 'bg-bahaya/15 text-bahaya' : 'bg-card-2 text-redup'
+          }`}
+        >
+          {lewatIdeal
+            ? 'Lewat waktu ideal: jawaban benar sekarang hanya mendapat poin kecil.'
+            : `Waktu ideal tersisa ${format(idealSisa)}. Lewat itu, poin benar jadi kecil.`}
+        </p>
+      )}
 
       <div className="my-[18px] flex gap-1.5" aria-label="Progres soal">
         {soal.map((s, i) => (
@@ -254,6 +275,7 @@ function Popup({ u }) {
   if (u.kena_strike === 2) baris.push('⚠️ Strike 2: turun level');
   if (u.is_correct && u.is_speed_bonus) baris.push('⚡ Bonus kecepatan');
   if (u.is_correct && u.streak_benar >= 3) baris.push(`🔥 Streak ${u.streak_benar}`);
+  if (u.is_correct && u.is_lambat) baris.push('🐢 Lewat waktu ideal: poin kecil');
   if (u.is_flagged_guess) baris.push('Terlalu cepat: tanpa bonus kecepatan');
   if (u.efek === 'cooldown') baris.push('⏳ Topik sedang dijeda');
   return (

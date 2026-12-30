@@ -269,7 +269,8 @@ test('urutan kacau (dua salah lebih dulu) memang memicu Strike 2 dan jeda: uruta
 });
 
 // --- Waktu habis tanpa jawaban di Level 1-2 ---
-const habis = (o = {}) => ans({ isCorrect: false, jawaban: null, waktuHabis: true, durasi: 98, ...o });
+// Batas hitung mundur drill: Level 1-2 = 180 detik, Level 3-4 = 300 detik; waktu habis sah bila durasi >= 95% batas.
+const habis = (o = {}) => ans({ isCorrect: false, jawaban: null, waktuHabis: true, durasi: 178, ...o });
 
 test('waktu habis Level 1: tidak mengurangi RR, tidak ada Strike', () => {
   const r = run([habis()], { rank_rating: 0, current_level: 1 });
@@ -319,4 +320,55 @@ test('Level 1: kenaikan RR dipercepat 1,5x (juga speed bonus), penalti salah tet
   assert.equal(run([ans({ levelSoal: 1, isCorrect: false })], { current_level: 1 }).results[0].rrDelta, -2);
   const r = run([ans({ levelSoal: 1 })], { current_level: 1, rank_rating: 95 });
   assert.ok(r.subtopicUpdates[0].rank_rating <= 100 || r.subtopicUpdates[0].current_level === 2);
+});
+
+// --- Waktu drill: batas 3/5 menit dan poin kecil bila lewat waktu ideal (target waktu soal) ---
+const { scoreAnswer, batasWaktuDetik } = require('../src/services/drillScoring');
+
+test('batasWaktuDetik: Level 1-2 = 3 menit, Level 3-4 = 5 menit', () => {
+  assert.equal(batasWaktuDetik(1), 180);
+  assert.equal(batasWaktuDetik(2), 180);
+  assert.equal(batasWaktuDetik(3), 300);
+  assert.equal(batasWaktuDetik(4), 300);
+});
+
+test('benar tepat di waktu ideal: poin penuh (tidak lambat)', () => {
+  const r = run([ans({ durasi: 100 })]);
+  assert.equal(r.results[0].isLambat, false);
+  assert.equal(r.results[0].rrDelta, 10);
+});
+
+test('benar melewati waktu ideal: hanya 25% poin (dibulatkan, minimal 1), tanpa speed bonus', () => {
+  const r = run([ans({ durasi: 101 })]);
+  assert.equal(r.results[0].isLambat, true);
+  assert.equal(r.results[0].isSpeedBonus, false);
+  assert.equal(r.results[0].rrDelta, 3); // 10 x 25% = 2,5 -> 3
+  assert.equal(scoreAnswer(ans({ poinReward: 2, durasi: 150 })).delta, 1); // minimal 1
+  assert.equal(scoreAnswer(ans({ poinReward: 0, durasi: 150 })).delta, 0);
+});
+
+test('benar lambat di Level 1: pengali kenaikan 1,5x tetap ikut', () => {
+  const r = run([ans({ levelSoal: 1, durasi: 150 })], { current_level: 1 });
+  assert.equal(r.results[0].rrDelta, 4); // 10 x 25% x 1,5 = 3,75 -> 4
+});
+
+test('salah melewati waktu ideal: penalti normal (tidak dikurangi)', () => {
+  const lambat = scoreAnswer(ans({ isCorrect: false, durasi: 170 }));
+  const cepat = scoreAnswer(ans({ isCorrect: false, durasi: 80 }));
+  assert.equal(lambat.delta, -2);
+  assert.equal(lambat.delta, cepat.delta);
+  assert.equal(lambat.isLambat, false);
+});
+
+test('waktu habis hanya sah mendekati 3 menit di Level 1-2: durasi di bawah itu dihitung salah', () => {
+  const r = run([habis({ durasi: 120 })], { rank_rating: 40, current_level: 1 });
+  assert.equal(r.results[0].efek, 'diterapkan');
+  assert.equal(r.results[0].rrDelta, -2);
+  const ok = run([habis({ durasi: 171 })], { rank_rating: 40, current_level: 1 });
+  assert.equal(ok.results[0].efek, 'waktu_habis');
+});
+
+test('waktu ideal masih dipakai untuk bonus kecepatan dan tebakan (tidak berubah)', () => {
+  assert.equal(scoreAnswer(ans({ durasi: 49 })).isSpeedBonus, true);
+  assert.equal(scoreAnswer(ans({ durasi: 5 })).isFlaggedGuess, true);
 });

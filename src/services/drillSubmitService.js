@@ -492,6 +492,7 @@ function buildResponse({
         statistik: statistik.get(Number(r.questionId)) ?? null,
         rr_delta: r.rrDelta,
         is_speed_bonus: r.isSpeedBonus,
+        is_lambat: r.isLambat === true,
         is_flagged_guess: r.isFlaggedGuess,
         kena_strike: r.kenaStrike || 0,
         efek: r.efek,
