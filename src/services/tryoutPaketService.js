@@ -4,6 +4,7 @@ const { HttpError } = require('../errors');
 const { withTx, advisoryLock } = require('./tx');
 const { isAnswerCorrect } = require('./grading');
 const { aksesAktif, bebasAkses } = require('./aksesLogic');
+const { terapkanPemetaanTo, pemetaanSesi } = require('./tryoutPemetaanService');
 const {
   parsePaket, sinkronBagian, sisaDetik, ringkasNilai, bolehMengerjakan, samaStruktur, pilihPerWacana,
   skorOpsiValid, nilaiButir,
@@ -372,7 +373,7 @@ async function daftarPaketSiswa(pool, studentId, role) {
 async function sesiMilik(client, studentId, sessionId, { kunci = true } = {}) {
   if (!UUID_RE.test(String(sessionId))) throw nf(404, 'SESI_TIDAK_DITEMUKAN', 'Sesi tryout tidak ditemukan');
   const { rows } = await client.query(
-    `SELECT id, package_id, status, bagian_aktif, bagian_mulai_at,
+    `SELECT id, package_id, student_id, status, bagian_aktif, bagian_mulai_at,
             (SELECT p.mode_waktu FROM tryout_packages p WHERE p.id = tryout_sessions.package_id) AS mode_waktu,
             extract(epoch FROM now()) * 1000 AS now_ms,
             extract(epoch FROM bagian_mulai_at) * 1000 AS mulai_ms
@@ -411,12 +412,13 @@ const infoBagian = (rows) => new Map(rows.map((r) => [r.bagian, { penilaian: r.p
 async function tutupSesi(client, sesi) {
   const { rows } = await client.query(
     `SELECT sc.id AS section_id, sc.urutan AS bagian, sc.penilaian, sc.nilai_ambang, q.id AS question_id, q.kunci_jawaban,
-            q.skor_opsi, q.level_soal, q.irt_a, q.irt_b, a.jawaban
+            q.skor_opsi, q.level_soal, q.irt_a, q.irt_b, q.poin_reward, a.jawaban
        FROM tryout_sections sc
        JOIN tryout_section_questions sq ON sq.section_id = sc.id
        JOIN questions q ON q.id = sq.question_id
   LEFT JOIN tryout_answers a ON a.session_id = $1 AND a.question_id = q.id
-      WHERE sc.package_id = $2`,
+      WHERE sc.package_id = $2
+   ORDER BY sc.urutan, sq.urutan`,
     [sesi.id, sesi.package_id],
   );
   const butir = nilaiSemua(rows).map((r) => ({
@@ -428,6 +430,7 @@ async function tutupSesi(client, sesi) {
     level_soal: r.level_soal,
     irt_a: r.irt_a,
     irt_b: r.irt_b,
+    poin_reward: r.poin_reward,
   }));
   const dijawab = butir.filter((x) => x.jawaban !== null && x.jawaban !== undefined);
   if (dijawab.length) {
@@ -452,6 +455,16 @@ async function tutupSesi(client, sesi) {
       [sesi.id, sectionOf.get(b.bagian), b.theta, b.se, b.nilai, b.benar, b.total],
     );
   }
+  // Hasil TO SNBT (bagian IRT) menggeser pemetaan siswa per subtopik. Sesi hanya ditutup sekali, jadi ini juga sekali.
+  await terapkanPemetaanTo(client, sesi, butir.map((x, i) => ({
+    urutan: i + 1,
+    bagian: x.bagian,
+    questionId: x.questionId,
+    levelSoal: x.level_soal,
+    poinReward: x.poin_reward,
+    jawaban: x.jawaban,
+    isCorrect: x.isCorrect,
+  })), new Map(ringkas.bagian.map((b) => [b.bagian, { penilaian: b.penilaian, nilai: b.nilai }])));
   await client.query(
     `UPDATE tryout_sessions
         SET status = 'selesai', finished_at = now(), jumlah_benar = $2, jumlah_salah = $3, jumlah_kosong = $4,
@@ -697,6 +710,8 @@ function hasilSesi(pool, studentId, sessionId) {
       paket: { id: String(paket.rows[0].id), nama: paket.rows[0].nama },
       skor,
       bagian,
+      // Perubahan level/RR per subtopik dari TO ini (kosong untuk paket tanpa IRT atau sesi lama)
+      pemetaan: await pemetaanSesi(client, sesi.id),
       tinjauan: butir.map((x) => ({
         bagian: x.bagian,
         urutan: x.urutan,

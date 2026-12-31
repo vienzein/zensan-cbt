@@ -273,4 +273,4 @@ function calculateSessionRR({ answers, subtopicState, topicState, topicCounts = 
   };
 }
 
-module.exports = { calculateSessionRR, scoreAnswer, applyRr };
+module.exports = { calculateSessionRR, scoreAnswer, applyRr, adjustCounts };
