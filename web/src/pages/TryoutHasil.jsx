@@ -76,6 +76,39 @@ function Tinjau({ t }) {
   );
 }
 
+// Perubahan pemetaan per subtopik dari tryout ini (hanya tryout SNBT ber-IRT). Disembunyikan bila kosong.
+function Pemetaan({ daftar }) {
+  const [buka, setBuka] = useState(false);
+  if (!daftar || !daftar.length) return null;
+  const naik = daftar.filter((p) => p.level_sesudah * 100 + p.rr_sesudah > p.level_sebelum * 100 + p.rr_sebelum).length;
+  const tampil = buka ? daftar : daftar.slice(0, 5);
+  return (
+    <section className="mt-6">
+      <h2 className="mb-1 text-lg font-extrabold">Perubahan pemetaan</h2>
+      <p className="mb-3 text-xs text-redup">{daftar.length} subtopik berubah, {naik} naik. Subtopik baru ditempatkan dari jawaban dan nilai subtesmu.</p>
+      <ul className="space-y-2">
+        {tampil.map((p) => (
+          <li key={p.subtopic_id} className="flex items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2 text-sm">
+            <span className="min-w-0">
+              <span className="block truncate font-bold">{p.subtopik || `Subtopik ${p.subtopic_id}`}</span>
+              <span className="block truncate text-xs text-redup">{p.topik}{p.jenis === 'penempatan' ? ' · penempatan awal' : ''}</span>
+            </span>
+            <span className="shrink-0 text-right text-xs">
+              {p.jenis === 'penempatan' ? '' : `L${p.level_sebelum} RR ${p.rr_sebelum} → `}
+              <b>L{p.level_sesudah} RR {p.rr_sesudah}</b>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {daftar.length > 5 && (
+        <button onClick={() => setBuka(!buka)} className="mt-2 text-sm font-bold text-redup">
+          {buka ? 'Tampilkan lebih sedikit' : `Lihat semua (${daftar.length})`}
+        </button>
+      )}
+    </section>
+  );
+}
+
 export default function TryoutHasil({ id, onKembali }) {
   const [d, setD] = useState(null);
   const [galat, setGalat] = useState('');
@@ -168,6 +201,7 @@ export default function TryoutHasil({ id, onKembali }) {
           </li>
         ))}
       </ul>
+      <Pemetaan daftar={d.pemetaan} />
       <h2 className="mt-6 mb-3 text-lg font-extrabold">Tinjauan &amp; pembahasan</h2>
       {d.bagian.map((b) => (
         <div key={b.bagian} className="mb-4">

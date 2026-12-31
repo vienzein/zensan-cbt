@@ -35,3 +35,19 @@ Mengembalikan ke nilai dari level (di SQL Editor): `UPDATE questions SET irt_a =
 ## Mengaktifkan IRT di sebuah paket
 Admin → Tryout → ubah paket draf → Penilaian tiap bagian: "Nilai UTBK 200–900 (IRT, SNBT)".
 Berpindah antara "Jumlah benar" dan IRT tidak menghapus soal yang sudah tersusun.
+
+## Hasil TO menggeser pemetaan (migrasi 022)
+
+Saat sesi tryout ber-IRT ditutup, jawaban per soal menggeser `student_mastery` per subtopik (paket CASN tidak ikut).
+Angka ada di `src/config/rr.js` (TO_*), logikanya di `src/services/tryoutPemetaan.js`.
+
+- Subtopik yang tidak ada di TO, dan soal yang kosong, tidak mengubah apa pun.
+- RR masih kosong (belum pernah dijawab, belum dikalibrasi) -> penempatan. Posisi 0-300 = (level - 1) x 100 + RR.
+  Dari jawaban: level tertinggi yang benar, RR 50 (tidak ada yang benar = L1 RR 0). Dari subtes: nilai IRT - 350
+  (nilai 500 = L2 RR 50). Bobot jawaban n/(n+1), n = soal subtopik itu yang dijawab.
+- RR sudah jalan -> geser per soal, 2x drill menurut jarak level soal vs level siswa:
+  di atas +30 / -2, selevel +20 / -4, di bawah +10 / -8 (poin_reward 10). Soal multi-subtopik: benar penuh ke tiap
+  subtopik, salah dibagi rata. Strike, turun/naik level, dan gerbang Level 3 sama dengan drill; tanpa cooldown.
+- Tiap perubahan dicatat di `tryout_mastery_log`; `tryout_sessions.pemetaan_at` menandai sesi yang sudah diterapkan.
+  Halaman hasil menampilkan ringkasannya (`pemetaan` di GET /api/tryout-paket/sesi/:sid/hasil).
+- Sesi yang selesai sebelum fitur ini tidak diproses ulang.

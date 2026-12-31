@@ -51,4 +51,20 @@ module.exports = Object.freeze({
 
   // Validasi anti-manipulasi durasi dari client
   DURATION_TOLERANCE_SEC: 5,
+
+  // Tryout paket (penilaian IRT) menggeser pemetaan per subtopik. Disetujui Alvien 2027-01-01.
+  // Dasar sama dengan drill (benar = poin_reward, salah = 20% poin_reward), lalu dikali menurut jarak level soal
+  // terhadap level siswa di subtopik itu, lalu dikali TO_PENGALI. Tanpa speed bonus, tanpa cooldown.
+  TO_PENGALI: 2,
+  TO_JARAK: Object.freeze({
+    atas: Object.freeze({ benar: 1.5, salah: 0.5 }),  // level soal di atas level siswa
+    sama: Object.freeze({ benar: 1, salah: 1 }),
+    bawah: Object.freeze({ benar: 0.5, salah: 2 }),   // level soal di bawah level siswa
+  }),
+  // Penempatan subtopik yang RR-nya masih kosong. Posisi 0-300 = (level - 1) * 100 + RR.
+  //   dari jawaban : level tertinggi yang dijawab benar, RR di tengah (50); tidak ada yang benar = L1 RR 0
+  //   dari subtes  : posisi = nilai IRT subtes (200-900) - TO_POSISI_DARI_NILAI, jadi nilai 500 = L2 RR 50
+  //   bobot jawaban: n / (n + 1), n = jumlah soal subtopik itu yang dijawab di TO; sisanya dari subtes
+  TO_RR_TENGAH: 50,
+  TO_POSISI_DARI_NILAI: 350,
 });

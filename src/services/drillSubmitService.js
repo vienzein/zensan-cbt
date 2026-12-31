@@ -531,4 +531,5 @@ module.exports = {
   finishAttempt,
   insertAnswerHistory,
   insertMasteryLogs,
+  updateTopicMastery,
 };
